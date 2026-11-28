@@ -571,7 +571,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.47</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.48</div>
       </div>
     </div>
   </div>
@@ -3580,14 +3580,22 @@ function renderTasks(){
     html += '</div></div>';
     html += '</div>'; // end analytics panel
 
-    // ── MONTH GROUPS ──
-    Object.keys(yearMonths[yr]).sort().forEach(function(mk){
-      var g = yearMonths[yr][mk];
+    // ── MONTH GROUPS ── fixed season order: Nov → Dec → Jan → ... → Oct
+    var seasonYr = parseInt(yr);
+    var seasonMonthKeys = [
+      (seasonYr-1)+'-11', (seasonYr-1)+'-12',
+      seasonYr+'-01', seasonYr+'-02', seasonYr+'-03', seasonYr+'-04',
+      seasonYr+'-05', seasonYr+'-06', seasonYr+'-07', seasonYr+'-08',
+      seasonYr+'-09', seasonYr+'-10'
+    ];
+    var seasonMonthLabels = ['November','December','January','February','March','April','May','June','July','August','September','October'];
+    seasonMonthKeys.forEach(function(mk, idx){
+      var g = yearMonths[yr][mk] || {label: seasonMonthLabels[idx], tasks: []};
       var gP = g.tasks.filter(function(t){return !t.done;}).length;
       var gD = g.tasks.length - gP;
       var isCurMonth = mk === curKey;
       var mStored = localStorage.getItem('tg_'+mk);
-      var mOpen = mStored !== null ? mStored==='1' : true;
+      var mOpen = mStored !== null ? mStored==='1' : (g.tasks.length > 0);
       html += '<div style="margin-bottom:8px;">';
       html += '<div id="tg-header-'+mk+'" style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:rgba(255,255,255,.8);border-radius:8px;border:1px solid rgba(0,0,0,.1);">';
       html += '<div onclick="toggleTaskGroup(\''+mk+'\')" style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;user-select:none;">';
