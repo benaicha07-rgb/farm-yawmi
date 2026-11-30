@@ -571,7 +571,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.50</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.51</div>
       </div>
     </div>
   </div>
@@ -3441,7 +3441,7 @@ function renderTasks(){
     var yBorder = YEAR_BORDER[yi2 % YEAR_BORDER.length];
     var yrAccent = yBorder;
     yi2++;
-    var isCurYr = yr === curYear;
+    var isCurYr = (getSeasonYear(today.toISOString().slice(0,10)) === parseInt(yr));
     var isFutureYr = parseInt(yr) > parseInt(curYear);
     var yStored = localStorage.getItem('ty_'+yr);
     var yOpen = yStored !== null ? yStored==='1' : true;
