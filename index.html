@@ -571,7 +571,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.48</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.49</div>
       </div>
     </div>
   </div>
@@ -3488,15 +3488,18 @@ function renderTasks(){
     var sumStored = localStorage.getItem('ys_'+yr);
     var sumOpen = sumStored !== null ? sumStored==='1' : true;
 
-    html += '<div style="margin-bottom:12px;background:#fff;border-radius:10px;padding:12px 14px;border:1px solid rgba(0,0,0,.08);">';
-    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">'
-      + '<div style="font-size:13px;font-weight:700;color:'+yBorder+';">📊 '+yr+' Summary · ملخص السنة</div>'
-      + '<span style="font-size:12px;color:var(--text3);">'+doneTasks+' / '+totalTasks+' done · '+pct+'%</span>'
+    html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);">';
+    // Cleaner header
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">'
+      + '<div style="font-size:14px;font-weight:800;color:'+yBorder+';">📊 Season '+yr+' Summary · ملخص الموسم</div>'
+      + '<div style="font-size:12px;color:var(--text3);">'+doneTasks+' done · '+(totalTasks-doneTasks)+' pending · '+pct+'%</div>'
       + '</div>';
-    html += '<div style="height:6px;background:#e5e7eb;border-radius:3px;margin-bottom:12px;">'
-      + '<div style="height:100%;width:'+pct+'%;background:'+yBorder+';border-radius:3px;transition:width .4s;"></div>'
+    // Progress bar
+    html += '<div style="height:8px;background:#f1f5f9;border-radius:4px;margin-bottom:14px;overflow:hidden;">'
+      + '<div style="height:100%;width:'+pct+'%;background:'+yBorder+';border-radius:4px;transition:width .4s;"></div>'
       + '</div>';
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">';
+    // Compact two-column layout
+    html += '<div style="display:grid;grid-template-columns:1fr 1.2fr;gap:16px;align-items:start;">';
     html += '<div><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">By category · حسب الفئة</div>';
     html += '<div style="display:flex;flex-direction:column;gap:4px;">';
     Object.keys(catMap).sort().forEach(function(cat){
@@ -3515,20 +3518,21 @@ function renderTasks(){
     });
     html += '<div style="font-size:10px;color:var(--text3);margin-top:5px;">✅ done · ⏳ pending</div>';
     html += '</div></div>';
-    html += '<div><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Month heatmap · خريطة الأشهر</div>';
-    html += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:3px;">';
+    html += '<div><div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;">Month activity · نشاط الأشهر</div>';
+    html += '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;">';
     for(var di=0;di<12;di++){
       var mi = SEASON_IDX[di];
       var cnt=monthCounts[mi];
-      var intensity=cnt?Math.max(0.25,cnt/maxM):0;
-      var bg=cnt?yBorder:'#f3f4f6';
+      var intensity=cnt?Math.max(0.3,cnt/maxM):0;
+      var bg=cnt?yBorder:'#f8fafc';
       var isCur = isCurrentSeason && mi===curMo;
-      var cellOpacity=isCur?'1':cnt?intensity.toFixed(2):'1';
-      html += '<div style="text-align:center;border-radius:5px;padding:4px 2px;background:'+bg+';opacity:'+cellOpacity+';border:'+(isCur?'2px solid '+yBorder:'1px solid #e5e7eb')+';cursor:default;" title="'+SEASON_ABBR[di]+': '+cnt+' tasks">'
-        + '<div style="font-size:9px;font-weight:700;color:'+(cnt?yBorder:'#d1d5db')+';background:#fff;border-radius:2px;line-height:1.5;padding:0 1px;">'+SEASON_ABBR[di]+'</div>'
+      var cellOpacity=isCur?'1':cnt?intensity.toFixed(2):'0.7';
+      html += '<div style="text-align:center;border-radius:6px;padding:6px 2px;background:'+bg+';opacity:'+cellOpacity+';border:'+(isCur?'2px solid '+yBorder:'1px solid #e2e8f0')+';cursor:default;" title="'+SEASON_ABBR[di]+': '+cnt+' tasks">'
+        + '<div style="font-size:10px;font-weight:700;color:'+(cnt?'#fff':'#94a3b8')+';">'+SEASON_ABBR[di]+'</div>'
+        + '<div style="font-size:9px;color:'+(cnt?'rgba(255,255,255,.9)':'#cbd5e1')+';margin-top:1px;">'+cnt+'</div>'
         + '</div>';
     }
-    html += '</div><div style="font-size:10px;color:var(--text3);margin-top:4px;">Darker = more tasks · أغمق = أكثر</div>';
+    html += '</div>';
     html += '</div></div>';
     // ⭐ Year Summary section
     html += '<div style="margin-top:10px;border-top:1px solid #f0f0f0;padding-top:10px;">';
