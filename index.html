@@ -571,7 +571,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.51</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.52</div>
       </div>
     </div>
   </div>
@@ -3295,6 +3295,30 @@ function setTaskView(v, btn) {
 var YEAR_COLORS = ['#f0f9f0','#f0f4ff','#fff8f0','#f5f0ff','#f0fffc','#fff0f5'];
 var YEAR_BORDER = ['#22c55e','#6366f1','#f97316','#8b5cf6','#06b6d4','#ec4899'];
 
+
+function addSeasonObjective(yr){
+  var text = prompt('Season objective · هدف الموسم:');
+  if(!text || !text.trim()) return;
+  if(!D.seasonObjectives) D.seasonObjectives = {};
+  if(!D.seasonObjectives[yr]) D.seasonObjectives[yr] = [];
+  D.seasonObjectives[yr].push({text: text.trim(), done: false});
+  persist();
+  renderTasks();
+}
+function toggleSeasonObjective(yr, idx){
+  if(!D.seasonObjectives || !D.seasonObjectives[yr]) return;
+  D.seasonObjectives[yr][idx].done = !D.seasonObjectives[yr][idx].done;
+  persist();
+  renderTasks();
+}
+function deleteSeasonObjective(yr, idx){
+  if(!confirm('Delete this objective?')) return;
+  if(!D.seasonObjectives || !D.seasonObjectives[yr]) return;
+  D.seasonObjectives[yr].splice(idx, 1);
+  persist();
+  renderTasks();
+}
+
 function renderTasks(){
   var pending = D.tasks.filter(function(t){return !t.done;});
   var done = D.tasks.filter(function(t){return t.done;});
@@ -3493,7 +3517,28 @@ function renderTasks(){
     var sumStored = localStorage.getItem('ys_'+yr);
     var sumOpen = sumStored !== null ? sumStored==='1' : true;
 
+        // ── Season Objectives ──
+    if(!D.seasonObjectives) D.seasonObjectives = {};
+    var objectives = D.seasonObjectives[yr] || [];
     html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);">';
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">';
+    html += '<div style="font-size:14px;font-weight:800;color:'+yBorder+';">🎯 Season Objectives · أهداف الموسم</div>';
+    html += '<button onclick="addSeasonObjective(\''+yr+'\')" style="border:1px solid '+yBorder+';background:#fff;color:'+yBorder+';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;">+ Add</button>';
+    html += '</div>';
+    if(objectives.length){
+      objectives.forEach(function(obj, i){
+        html += '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1f5f9;">';
+        html += '<input type="checkbox" '+(obj.done?'checked':'')+' onchange="toggleSeasonObjective(\''+yr+'\','+i+')" style="cursor:pointer;">';
+        html += '<span style="flex:1;font-size:13px;'+(obj.done?'text-decoration:line-through;color:#94a3b8;':'color:var(--text);')+'">'+obj.text+'</span>';
+        html += '<button onclick="deleteSeasonObjective(\''+yr+'\','+i+')" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:14px;">✕</button>';
+        html += '</div>';
+      });
+    } else {
+      html += '<div style="font-size:12px;color:var(--text3);padding:8px 0;">No objectives yet · لا توجد أهداف · click + Add</div>';
+    }
+    html += '</div>';
+
+html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);">';
     // Cleaner header
     html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">'
       + '<div style="font-size:14px;font-weight:800;color:'+yBorder+';">📊 Season '+yr+' Summary · ملخص الموسم</div>'
@@ -3599,7 +3644,10 @@ function renderTasks(){
     ];
     var seasonMonthLabels = ['November','December','January','February','March','April','May','June','July','August','September','October'];
     seasonMonthKeys.forEach(function(mk, idx){
-      var g = yearMonths[yr][mk] || {label: seasonMonthLabels[idx], tasks: []};
+      var monthYear = mk.split('-')[0];
+      var monthLabel = seasonMonthLabels[idx] + ' ' + monthYear;
+      var g = yearMonths[yr][mk] || {label: monthLabel, tasks: []};
+      if(g.label.indexOf(monthYear) === -1) g.label = monthLabel;
       var gP = g.tasks.filter(function(t){return !t.done;}).length;
       var gD = g.tasks.length - gP;
       var isCurMonth = mk === curKey;
