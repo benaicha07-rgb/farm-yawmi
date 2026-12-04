@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.56</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.58</div>
       </div>
     </div>
   </div>
@@ -3564,8 +3564,8 @@ function renderTasks(){
         // ── Season Objectives ──
     if(!D.seasonObjectives) D.seasonObjectives = {};
     var objectives = D.seasonObjectives[yr] || [];
-    html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);">';
-    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">';
+    html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);direction:ltr;">';
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;direction:ltr;">';
     html += '<div style="font-size:14px;font-weight:800;color:'+yBorder+';">🎯 Season Objectives · أهداف الموسم</div>';
     html += '<button onclick="toggleObjectiveForm(\''+yr+'\')" style="border:1px solid '+yBorder+';background:#fff;color:'+yBorder+';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;">+ Add</button>';
     html += '</div>';
@@ -3574,20 +3574,21 @@ function renderTasks(){
         var progress = obj.progress || 0;
         var isComplete = progress >= 100 || obj.done;
         var targetDate = obj.targetDate || '';
-        var textColor = isComplete ? '#16a34a' : 'var(--text)';
-        var textStyle = isComplete ? 'text-decoration:line-through;color:#16a34a;' : 'color:var(--text);';
-        html += '<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;direction:ltr;">';
-        html += '<input type="checkbox" '+(isComplete?'checked':'')+' onclick="toggleSeasonObjective(\''+yr+'\','+i+')" style="cursor:pointer;margin-top:3px;">';
-        html += '<div style="flex:1;min-width:0;">';
-        html += '<div style="font-size:13px;'+textStyle+'word-break:break-word;">'+obj.text+'</div>';
-        html += '<div style="display:flex;align-items:center;gap:8px;margin-top:5px;">';
-        html += '<div style="flex:1;height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+progress+'%;background:'+(isComplete?'#16a34a':yBorder)+';border-radius:3px;"></div></div>';
-        html += '<span style="font-size:11px;color:var(--text3);min-width:32px;">'+progress+'%</span>';
-        if(targetDate) html += '<span style="font-size:11px;color:var(--text3);">📅 '+targetDate+'</span>';
-        html += '</div></div>';
-        html += '<button onclick="editSeasonObjective(\''+yr+'\','+i+')" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--text3);" title="Edit">✏️</button>';
+        var barColor = isComplete ? '#16a34a' : yBorder;
+        var textStyle = isComplete ? 'text-decoration:line-through;color:#16a34a;' : 'color:#1e293b;';
+        html += '<table style="width:100%;border-collapse:collapse;margin-bottom:6px;direction:ltr;"><tr>';
+        html += '<td style="width:28px;vertical-align:top;padding:6px 0;"><input type="checkbox" '+(isComplete?'checked':'')+' onclick="toggleSeasonObjective(\''+yr+'\','+i+')" style="cursor:pointer;"></td>';
+        html += '<td style="vertical-align:top;padding:6px 8px;">';
+        html += '<div style="font-size:14px;'+textStyle+'">'+obj.text+'</div>';
+        html += '<div style="margin-top:4px;display:flex;align-items:center;gap:6px;">';
+        html += '<div style="width:120px;height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+progress+'%;background:'+barColor+';"></div></div>';
+        html += '<span style="font-size:11px;color:#64748b;">'+progress+'%</span>';
+        if(targetDate) html += '<span style="font-size:11px;color:#64748b;">📅 '+targetDate+'</span>';
+        html += '</div></td>';
+        html += '<td style="width:50px;vertical-align:top;text-align:right;padding:6px 0;">';
+        html += '<button onclick="editSeasonObjective(\''+yr+'\','+i+')" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Edit">✏️</button>';
         html += '<button onclick="deleteSeasonObjective(\''+yr+'\','+i+')" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:14px;" title="Delete">✕</button>';
-        html += '</div>';
+        html += '</td></tr></table>';
       });
     } else {
       html += '<div style="font-size:12px;color:var(--text3);padding:8px 0;">No objectives yet · لا توجد أهداف · click + Add</div>';
