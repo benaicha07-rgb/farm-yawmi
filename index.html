@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.54</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.55</div>
       </div>
     </div>
   </div>
@@ -3310,10 +3310,11 @@ function saveSeasonObjective(yr){
   if(!textEl || !textEl.value.trim()) return alert('Please enter an objective');
   if(!D.seasonObjectives) D.seasonObjectives = {};
   if(!D.seasonObjectives[yr]) D.seasonObjectives[yr] = [];
+  var prog = Math.min(100, Math.max(0, parseInt(progEl.value)||0));
   D.seasonObjectives[yr].push({
     text: textEl.value.trim(),
-    done: false,
-    progress: Math.min(100, Math.max(0, parseInt(progEl.value)||0)),
+    done: prog >= 100,
+    progress: prog,
     targetDate: dateEl.value || ''
   });
   persist();
@@ -3556,13 +3557,16 @@ function renderTasks(){
     if(objectives.length){
       objectives.forEach(function(obj, i){
         var progress = obj.progress || 0;
+        var isComplete = progress >= 100 || obj.done;
         var targetDate = obj.targetDate || '';
-        html += '<div onclick="editSeasonObjective(\''+yr+'\','+i+')" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;cursor:pointer;">';
-        html += '<input type="checkbox" '+(obj.done?'checked':'')+' onclick="event.stopPropagation();toggleSeasonObjective(\''+yr+'\','+i+')" style="cursor:pointer;">';
-        html += '<div style="flex:1;">';
-        html += '<div style="font-size:13px;'+(obj.done?'text-decoration:line-through;color:#94a3b8;':'color:var(--text);')+'">'+obj.text+'</div>';
+        var textColor = isComplete ? '#16a34a' : 'var(--text)';
+        var textStyle = isComplete ? 'text-decoration:line-through;color:#16a34a;' : 'color:var(--text);';
+        html += '<div onclick="editSeasonObjective(\''+yr+'\','+i+')" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;cursor:pointer;direction:ltr;">';
+        html += '<input type="checkbox" '+(isComplete?'checked':'')+' onclick="event.stopPropagation();toggleSeasonObjective(\''+yr+'\','+i+')" style="cursor:pointer;">';
+        html += '<div style="flex:1;direction:ltr;text-align:left;">';
+        html += '<div style="font-size:13px;'+textStyle+'">'+obj.text+'</div>';
         html += '<div style="display:flex;align-items:center;gap:8px;margin-top:3px;">';
-        html += '<div style="flex:1;height:4px;background:#e5e7eb;border-radius:2px;"><div style="height:100%;width:'+progress+'%;background:'+yBorder+';border-radius:2px;"></div></div>';
+        html += '<div style="flex:1;height:4px;background:#e5e7eb;border-radius:2px;"><div style="height:100%;width:'+progress+'%;background:'+(isComplete?'#16a34a':yBorder)+';border-radius:2px;"></div></div>';
         html += '<span style="font-size:10px;color:var(--text3);">'+progress+'%</span>';
         if(targetDate) html += '<span style="font-size:10px;color:var(--text3);">📅 '+targetDate+'</span>';
         html += '</div></div>';
@@ -3578,7 +3582,9 @@ function renderTasks(){
     html += '<input type="text" id="obj-text-'+yr+'" placeholder="Objective text · نص الهدف" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;font-size:13px;">';
     html += '<div style="display:flex;gap:8px;margin-bottom:8px;">';
     html += '<input type="date" id="obj-date-'+yr+'" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;">';
-    html += '<input type="number" id="obj-progress-'+yr+'" min="0" max="100" value="0" placeholder="%" style="width:70px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;">';
+    html += '<select id="obj-progress-'+yr+'" style="width:80px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;">'
+  + '<option value="0">0%</option><option value="25">25%</option><option value="50">50%</option>'
+  + '<option value="75">75%</option><option value="100">100%</option></select>';
     html += '</div>';
     html += '<div style="display:flex;gap:6px;justify-content:flex-end;">';
     html += '<button onclick="saveSeasonObjective(\''+yr+'\')" class="btn btn-sm btn-primary">Save</button>';
