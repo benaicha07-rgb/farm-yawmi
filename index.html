@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.55</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.56</div>
       </div>
     </div>
   </div>
@@ -3323,16 +3323,31 @@ function saveSeasonObjective(yr){
 function editSeasonObjective(yr, idx){
   var obj = D.seasonObjectives[yr][idx];
   if(!obj) return;
-  var newText = prompt('Edit objective:', obj.text);
-  if(newText === null) return;
-  var newProgress = prompt('Progress % (0-100):', obj.progress||0);
-  var newDate = prompt('Target date (YYYY-MM-DD):', obj.targetDate||'');
-  obj.text = newText.trim() || obj.text;
-  obj.progress = Math.min(100, Math.max(0, parseInt(newProgress)||0));
-  obj.targetDate = newDate || '';
-  if(obj.progress >= 100) obj.done = true;
-  persist();
-  renderTasks();
+  var html = '';
+  html += '<div style="margin-bottom:12px"><label style="font-size:12px;font-weight:600;color:var(--text2);display:block;margin-bottom:4px">Objective · الهدف</label>';
+  html += '<input id="ef-obj-text" type="text" value="'+String(obj.text||'').replace(/"/g,'"')+'" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box;direction:ltr;text-align:left"></div>';
+  html += '<div style="margin-bottom:12px"><label style="font-size:12px;font-weight:600;color:var(--text2);display:block;margin-bottom:4px">Target date · تاريخ الهدف</label>';
+  html += '<input id="ef-obj-date" type="date" value="'+(obj.targetDate||'')+'" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:14px;box-sizing:border-box"></div>';
+  html += '<div style="margin-bottom:12px"><label style="font-size:12px;font-weight:600;color:var(--text2);display:block;margin-bottom:4px">Progress · التقدم</label>';
+  html += '<select id="ef-obj-progress" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:14px;">';
+  [0,25,50,75,100].forEach(function(v){
+    html += '<option value="'+v+'"'+(obj.progress==v?' selected':'')+'>'+v+'%</option>';
+  });
+  html += '</select></div>';
+  html += '<div style="margin-bottom:4px"><label style="font-size:12px;font-weight:600;color:var(--text2);display:flex;align-items:center;gap:6px"><input type="checkbox" id="ef-obj-done"'+(obj.done?' checked':'')+'> Done · مكتمل</label></div>';
+
+  showEditModal(html, function(){
+    var newText = document.getElementById('ef-obj-text').value.trim();
+    var newDate = document.getElementById('ef-obj-date').value;
+    var newProg = parseInt(document.getElementById('ef-obj-progress').value) || 0;
+    var newDone = document.getElementById('ef-obj-done').checked;
+    obj.text = newText || obj.text;
+    obj.targetDate = newDate || '';
+    obj.progress = newProg;
+    obj.done = newDone || newProg >= 100;
+    persist();
+    renderTasks();
+  }, '✏️ Edit Objective · تعديل الهدف');
 }
 function toggleSeasonObjective(yr, idx){
   if(!D.seasonObjectives || !D.seasonObjectives[yr]) return;
@@ -3561,16 +3576,17 @@ function renderTasks(){
         var targetDate = obj.targetDate || '';
         var textColor = isComplete ? '#16a34a' : 'var(--text)';
         var textStyle = isComplete ? 'text-decoration:line-through;color:#16a34a;' : 'color:var(--text);';
-        html += '<div onclick="editSeasonObjective(\''+yr+'\','+i+')" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;cursor:pointer;direction:ltr;">';
-        html += '<input type="checkbox" '+(isComplete?'checked':'')+' onclick="event.stopPropagation();toggleSeasonObjective(\''+yr+'\','+i+')" style="cursor:pointer;">';
-        html += '<div style="flex:1;direction:ltr;text-align:left;">';
-        html += '<div style="font-size:13px;'+textStyle+'">'+obj.text+'</div>';
-        html += '<div style="display:flex;align-items:center;gap:8px;margin-top:3px;">';
-        html += '<div style="flex:1;height:4px;background:#e5e7eb;border-radius:2px;"><div style="height:100%;width:'+progress+'%;background:'+(isComplete?'#16a34a':yBorder)+';border-radius:2px;"></div></div>';
-        html += '<span style="font-size:10px;color:var(--text3);">'+progress+'%</span>';
-        if(targetDate) html += '<span style="font-size:10px;color:var(--text3);">📅 '+targetDate+'</span>';
+        html += '<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;direction:ltr;">';
+        html += '<input type="checkbox" '+(isComplete?'checked':'')+' onclick="toggleSeasonObjective(\''+yr+'\','+i+')" style="cursor:pointer;margin-top:3px;">';
+        html += '<div style="flex:1;min-width:0;">';
+        html += '<div style="font-size:13px;'+textStyle+'word-break:break-word;">'+obj.text+'</div>';
+        html += '<div style="display:flex;align-items:center;gap:8px;margin-top:5px;">';
+        html += '<div style="flex:1;height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;"><div style="height:100%;width:'+progress+'%;background:'+(isComplete?'#16a34a':yBorder)+';border-radius:3px;"></div></div>';
+        html += '<span style="font-size:11px;color:var(--text3);min-width:32px;">'+progress+'%</span>';
+        if(targetDate) html += '<span style="font-size:11px;color:var(--text3);">📅 '+targetDate+'</span>';
         html += '</div></div>';
-        html += '<button onclick="event.stopPropagation();deleteSeasonObjective(\''+yr+'\','+i+')" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:14px;">✕</button>';
+        html += '<button onclick="editSeasonObjective(\''+yr+'\','+i+')" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--text3);" title="Edit">✏️</button>';
+        html += '<button onclick="deleteSeasonObjective(\''+yr+'\','+i+')" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:14px;" title="Delete">✕</button>';
         html += '</div>';
       });
     } else {
