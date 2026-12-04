@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.58</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.59</div>
       </div>
     </div>
   </div>
@@ -3517,7 +3517,7 @@ function renderTasks(){
     Object.values(yearMonths[yr]).forEach(function(g){ yPending += g.tasks.filter(function(t){return !t.done;}).length; });
     var isEditMode = isFutureYr && yearInEditMode === yr;
 
-    html += '<div style="margin-bottom:14px;border-radius:12px;overflow:hidden;border:2px solid '+yBorder+';">';
+    html += '<div style="margin-bottom:14px;border-radius:12px;overflow:hidden;border:2px solid '+yBorder+';opacity:'+(isCurYr?1:0.55)+';">';
     html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:'+yBorder+';user-select:none;">';
     html += '<div onclick="toggleYearGroup(\''+yr+'\')" style="cursor:pointer;flex:1;">'
   + '<div style="font-weight:800;font-size:16px;color:#fff;letter-spacing:.3px;">'
