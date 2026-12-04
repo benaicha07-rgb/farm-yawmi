@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.53</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.54</div>
       </div>
     </div>
   </div>
@@ -3299,13 +3299,23 @@ var YEAR_COLORS = ['#f0f9f0','#f0f4ff','#fff8f0','#f5f0ff','#f0fffc','#fff0f5'];
 var YEAR_BORDER = ['#22c55e','#6366f1','#f97316','#8b5cf6','#06b6d4','#ec4899'];
 
 
-function addSeasonObjective(yr){
-  var text = prompt('Season objective · هدف الموسم:');
-  if(!text || !text.trim()) return;
-  var targetDate = prompt('Target date (YYYY-MM-DD) · تاريخ الهدف:', '');
+function toggleObjectiveForm(yr){
+  var form = document.getElementById('obj-form-'+yr);
+  if(form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+}
+function saveSeasonObjective(yr){
+  var textEl = document.getElementById('obj-text-'+yr);
+  var dateEl = document.getElementById('obj-date-'+yr);
+  var progEl = document.getElementById('obj-progress-'+yr);
+  if(!textEl || !textEl.value.trim()) return alert('Please enter an objective');
   if(!D.seasonObjectives) D.seasonObjectives = {};
   if(!D.seasonObjectives[yr]) D.seasonObjectives[yr] = [];
-  D.seasonObjectives[yr].push({text: text.trim(), done: false, progress: 0, targetDate: targetDate||''});
+  D.seasonObjectives[yr].push({
+    text: textEl.value.trim(),
+    done: false,
+    progress: Math.min(100, Math.max(0, parseInt(progEl.value)||0)),
+    targetDate: dateEl.value || ''
+  });
   persist();
   renderTasks();
 }
@@ -3541,7 +3551,7 @@ function renderTasks(){
     html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);">';
     html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">';
     html += '<div style="font-size:14px;font-weight:800;color:'+yBorder+';">🎯 Season Objectives · أهداف الموسم</div>';
-    html += '<button onclick="addSeasonObjective(\''+yr+'\')" style="border:1px solid '+yBorder+';background:#fff;color:'+yBorder+';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;">+ Add</button>';
+    html += '<button onclick="toggleObjectiveForm(\''+yr+'\')" style="border:1px solid '+yBorder+';background:#fff;color:'+yBorder+';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;">+ Add</button>';
     html += '</div>';
     if(objectives.length){
       objectives.forEach(function(obj, i){
@@ -3562,6 +3572,18 @@ function renderTasks(){
     } else {
       html += '<div style="font-size:12px;color:var(--text3);padding:8px 0;">No objectives yet · لا توجد أهداف · click + Add</div>';
     }
+    // Inline form
+    html += '<div id="obj-form-'+yr+'" style="display:none;margin-top:10px;padding:12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">';
+    html += '<div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px;">New objective · هدف جديد</div>';
+    html += '<input type="text" id="obj-text-'+yr+'" placeholder="Objective text · نص الهدف" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;font-size:13px;">';
+    html += '<div style="display:flex;gap:8px;margin-bottom:8px;">';
+    html += '<input type="date" id="obj-date-'+yr+'" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;">';
+    html += '<input type="number" id="obj-progress-'+yr+'" min="0" max="100" value="0" placeholder="%" style="width:70px;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;">';
+    html += '</div>';
+    html += '<div style="display:flex;gap:6px;justify-content:flex-end;">';
+    html += '<button onclick="saveSeasonObjective(\''+yr+'\')" class="btn btn-sm btn-primary">Save</button>';
+    html += '<button onclick="toggleObjectiveForm(\''+yr+'\')" class="btn btn-sm">Cancel</button>';
+    html += '</div></div>';
     html += '</div>';
 
 html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);">';
