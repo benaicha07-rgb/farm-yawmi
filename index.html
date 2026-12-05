@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.59</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.60</div>
       </div>
     </div>
   </div>
@@ -3299,6 +3299,17 @@ var YEAR_COLORS = ['#f0f9f0','#f0f4ff','#fff8f0','#f5f0ff','#f0fffc','#fff0f5'];
 var YEAR_BORDER = ['#22c55e','#6366f1','#f97316','#8b5cf6','#06b6d4','#ec4899'];
 
 
+
+function toggleObjSection(yr){
+  var body = document.getElementById('obj-body-'+yr);
+  var arrow = document.getElementById('obj-arrow-'+yr);
+  if(!body) return;
+  var open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  if(arrow) arrow.textContent = open ? '▶' : '▼';
+  localStorage.setItem('obj_'+yr, open ? '0' : '1');
+}
+
 function toggleObjectiveForm(yr){
   var form = document.getElementById('obj-form-'+yr);
   if(form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
@@ -3565,10 +3576,12 @@ function renderTasks(){
     if(!D.seasonObjectives) D.seasonObjectives = {};
     var objectives = D.seasonObjectives[yr] || [];
     html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);direction:ltr;">';
-    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;direction:ltr;">';
-    html += '<div style="font-size:14px;font-weight:800;color:'+yBorder+';">🎯 Season Objectives · أهداف الموسم</div>';
-    html += '<button onclick="toggleObjectiveForm(\''+yr+'\')" style="border:1px solid '+yBorder+';background:#fff;color:'+yBorder+';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;">+ Add</button>';
+    var objOpen = localStorage.getItem('obj_'+yr) === '1';
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;direction:ltr;cursor:pointer;" onclick="toggleObjSection(\''+yr+'\')">';
+    html += '<div style="font-size:14px;font-weight:800;color:'+yBorder+';">🎯 Season Objectives · أهداف الموسم <span id="obj-arrow-'+yr+'" style="font-size:11px;color:var(--text3);margin-left:6px;">'+(objOpen?'▼':'▶')+'</span></div>';
+    html += '<button onclick="event.stopPropagation();toggleObjectiveForm(\''+yr+'\')" style="border:1px solid '+yBorder+';background:#fff;color:'+yBorder+';border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-weight:600;">+ Add</button>';
     html += '</div>';
+    html += '<div id="obj-body-'+yr+'" style="display:'+(objOpen?'block':'none')+';">';
     if(objectives.length){
       objectives.forEach(function(obj, i){
         var progress = obj.progress || 0;
@@ -3608,6 +3621,7 @@ function renderTasks(){
     html += '<button onclick="toggleObjectiveForm(\''+yr+'\')" class="btn btn-sm">Cancel</button>';
     html += '</div></div>';
     html += '</div>';
+    html += '</div>'; // close obj-body
 
 html += '<div style="margin-bottom:12px;background:#fff;border-radius:12px;padding:14px 16px;border:1px solid rgba(0,0,0,.08);">';
     // Cleaner header
