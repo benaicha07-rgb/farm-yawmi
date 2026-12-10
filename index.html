@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.79</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.80</div>
       </div>
     </div>
   </div>
@@ -7869,26 +7869,26 @@ function deletePruning(id) {
 // ── Pruning Education Program ──
 var EDU_PROGRAM = [
   {phase:1, title:'Phase 1 — Basics · الأساسيات', days:[
-    {d:1, task:'Learn tools: shears, loppers, saw, disinfectant. Sharpen and clean them.'},
-    {d:2, task:'Study open-center principles for apples. Watch 1 short pruning video.'},
-    {d:3, task:'Memorize what to cut (water sprouts, inward, crossing) vs keep (4-5 main branches).'}
+    {d:1, task:'Tools and safety', study:'Watch: "How to sharpen pruning shears" (search YouTube). Clean tools with alcohol or 10% bleach. Prepare gloves and a small saw.'},
+    {d:2, task:'Open center principles', study:'Watch 1 video: "Apple tree open center pruning" or "تقليم التفاح شكل الكأس". Note the 4-5 main branch rule.'},
+    {d:3, task:'What to cut vs keep', study:'Study the diagram style: water sprouts (vertical), inward, crossing = cut. Outward, well-spaced = keep. Review one photo of your trees.'}
   ]},
   {phase:2, title:'Phase 2 — Practice on photos · التمرين على الصور', days:[
-    {d:4, task:'Take 5 photos of your trees from different angles.'},
-    {d:5, task:'Mark red (cut) and green (keep) on the photos. Compare with reference diagram.'},
-    {d:6, task:'Review your markings. Note 3 things you would change.'}
+    {d:4, task:'Photo practice', study:'Take 5 clear photos of different trees (full tree + close-up of branches). Save them in your phone or Notes.'},
+    {d:5, task:'Mark photos', study:'Open photos and draw red (cut) / green (keep). Compare with the reference diagram from earlier. Aim for 4-5 main branches.'},
+    {d:6, task:'Review markings', study:'Look again at your marked photos. Write 3 things you would change. Optional: upload one photo here for feedback.'}
   ]},
   {phase:3, title:'Phase 3 — First real cuts · أول قص حقيقي', days:[
-    {d:7, task:'Prune ONE young tree using the checklist. Take before/after photos.'},
-    {d:8, task:'Review yesterday\'s tree. Disinfect tools. Prune a second tree more carefully.'},
-    {d:9, task:'Prune 2 more trees. Focus on selecting only 4-5 main branches.'},
-    {d:10, task:'Review all pruned trees. Write notes on what looked good or wrong.'}
+    {d:7, task:'First tree', study:'Choose one young tree. Follow checklist: dead/diseased → water sprouts → inward/crossing → select 4-5 mains. Take before/after photos.'},
+    {d:8, task:'Review and second tree', study:'Check yesterday\'s tree. Disinfect tools. Prune a second tree more slowly. Focus on clean cuts above outward buds.'},
+    {d:9, task:'Two more trees', study:'Prune 2 trees. Practice the same sequence. Keep notes of any difficult decisions.'},
+    {d:10, task:'Review all', study:'Walk the pruned trees. Note what looks balanced or still crowded. Adjust plan for next trees.'}
   ]},
   {phase:4, title:'Phase 4 — Build confidence · بناء الثقة', days:[
-    {d:11, task:'Prune 3 trees independently. Time yourself.'},
-    {d:12, task:'Review previous trees after 1 day. Adjust technique if needed.'},
-    {d:13, task:'Prune 4 trees. Practice clean cuts just above outward buds.'},
-    {d:14, task:'Final review. Mark program complete if you feel ready.'}
+    {d:11, task:'Independent work', study:'Prune 3 trees alone. Time yourself. Take photos of the final shape.'},
+    {d:12, task:'Check results', study:'Review trees from previous days. Look for missed water sprouts or unbalanced shapes.'},
+    {d:13, task:'Speed and quality', study:'Prune 4 trees. Focus on clean cuts and consistent open center.'},
+    {d:14, task:'Final check', study:'Review your work. If you feel confident with the 4-5 branch rule and clean cuts, mark the program complete.'}
   ]}
 ];
 
@@ -7906,10 +7906,12 @@ function renderEduProgram(){
       var key = 'd'+day.d;
       var checked = prog[key] ? 'checked' : '';
       if(prog[key]) done++;
-      html += '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-top:1px solid var(--border);cursor:pointer;font-size:13px;">';
+      html += '<div style="border-top:1px solid var(--border);padding:10px 12px;">';
+      html += '<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px;">';
       html += '<input type="checkbox" '+checked+' onchange="toggleEduDay('+day.d+',this.checked)" style="margin-top:2px;">';
-      html += '<div><b>Day '+day.d+'</b> — '+day.task+'</div>';
-      html += '</label>';
+      html += '<div style="flex:1;"><b>Day '+day.d+' — '+day.task+'</b>';
+      if(day.study) html += '<div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4;">'+day.study+'</div>';
+      html += '</div></label></div>';
     });
     html += '</div>';
   });
