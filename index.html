@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.78</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.79</div>
       </div>
     </div>
   </div>
@@ -3166,7 +3166,7 @@ function renderCurrentPage(){
   else if(id==='costs'){renderCosts();renderCostsSummary();renderEmployeeCard();renderUtilitiesCard();}
   else if(id==='materials'){renderMaterials();}
   else if(id==='growth'){buildGrowthTable();}
-  else if(id==='pruning'){renderPruning();checkGeminiKeyUI();}
+  else if(id==='pruning'){renderPruning();checkGeminiKeyUI();setTimeout(renderEduProgram,100);}
   else if(id==='livestock'){renderChickenCard();}
   else if(id==='notes'){renderNotesPage();}
   // Other pages don't need re-render on data change
@@ -7919,6 +7919,14 @@ function renderEduProgram(){
   if(pe) pe.textContent = done+'/'+total+' ('+pct+'%)';
   if(pct === 100 && pe) pe.innerHTML = '<span style="color:var(--green);font-weight:700;">✓ Ready to prune</span>';
 }
+
+
+setTimeout(function(){
+  if(document.getElementById('edu-phases')) renderEduProgram();
+}, 200);
+setTimeout(function(){
+  if(document.getElementById('edu-phases')) renderEduProgram();
+}, 800);
 
 function toggleEduDay(day, checked){
   var prog = JSON.parse(localStorage.getItem('farm_edu_progress')||'{}');
