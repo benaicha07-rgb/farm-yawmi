@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.72</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.73</div>
       </div>
     </div>
   </div>
@@ -1633,6 +1633,19 @@ function loadLeafletIfNeeded(cb){
         <input type="date" id="prune-date" style="width:100%">
       </div>
       <div class="fg" style="flex:1;min-width:130px">
+        <label>Block · القطعة</label>
+        <select id="prune-block" style="width:100%">
+          <option value="">— Block —</option>
+          <option value="A">A — Trees Mix</option>
+          <option value="B">B — Summer Apple</option>
+          <option value="C">C — Around house</option>
+          <option value="D">D — Summer Apple</option>
+          <option value="E">E — Summer Apple</option>
+          <option value="F">F — Autumn Apple</option>
+          <option value="All">All blocks</option>
+        </select>
+      </div>
+      <div class="fg" style="flex:1;min-width:130px">
         <label>Type · النوع</label>
         <select id="prune-type" style="width:100%">
           <option value="Light · خفيف">✂️ Light · تقليم خفيف</option>
@@ -1648,6 +1661,22 @@ function loadLeafletIfNeeded(cb){
       </div>
       <div class="fg" style="flex:0;align-self:flex-end">
         <button class="btn btn-green" onclick="savePruning()">💾 Save · حفظ</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Recommended windows -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head"><h3>📅 Recommended pruning windows · مواعيد التقليم</h3></div>
+    <div style="padding:12px 14px;font-size:13px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+        <div style="background:#f0fdf4;border-radius:8px;padding:10px;"><b>🍎 Apple · تفاح</b><br>Dec–Feb (dormant) · Summer light Jun–Jul</div>
+        <div style="background:#fef3c7;border-radius:8px;padding:10px;"><b>🍑 Peach · خوخ</b><br>Jan–Feb (dormant) · Summer after harvest</div>
+        <div style="background:#ecfdf5;border-radius:8px;padding:10px;"><b>🫒 Olive · زيتون</b><br>Feb–Mar (after frost)</div>
+        <div style="background:#fdf2f8;border-radius:8px;padding:10px;"><b>🍇 Grapes · عنب</b><br>Jan–Feb (dormant) · Summer green pruning</div>
+        <div style="background:#fff7ed;border-radius:8px;padding:10px;"><b>🍒 Cherry · كرز</b><br>After harvest (summer) · Avoid winter</div>
+        <div style="background:#f5f3ff;border-radius:8px;padding:10px;"><b>🌺 Pomegranate · رمان</b><br>Jan–Feb (dormant)</div>
       </div>
     </div>
   </div>
@@ -7793,7 +7822,8 @@ function savePruning() {
   if (!species) { alert('Please select a species · اختر نوع الشجرة'); return; }
   if (!date)    { alert('Please select a date · اختر التاريخ'); return; }
   if (!D.pruning) D.pruning = [];
-  D.pruning.push({ id: Date.now(), species: species, date: date, type: type, notes: notes });
+  var block = document.getElementById('prune-block') ? document.getElementById('prune-block').value : '';
+  D.pruning.push({ id: Date.now(), species: species, date: date, type: type, block: block, notes: notes });
   D.pruning.sort(function(a,b){ return b.date.localeCompare(a.date); });
   save();
   document.getElementById('prune-notes').value = '';
@@ -7877,17 +7907,22 @@ function renderPruning() {
     html += '<table style="width:100%;border-collapse:collapse;font-size:13px">';
     html += '<thead><tr style="background:var(--surface2);color:var(--text3)">';
     html += '<th style="padding:8px 10px;text-align:left">Date</th>';
+    html += '<th style="padding:8px 10px;text-align:left">Block</th>';
     html += '<th style="padding:8px 10px;text-align:left">Type · النوع</th>';
     html += '<th style="padding:8px 10px;text-align:left">Notes · ملاحظات</th>';
-    html += '<th style="padding:8px 10px;text-align:center;width:40px"></th>';
+    html += '<th style="padding:8px 10px;text-align:center;width:70px"></th>';
     html += '</tr></thead><tbody>';
     entries.forEach(function(p) {
       var typeColor = PRUNE_TYPE_COLORS[p.type] || '#94a3b8';
       html += '<tr style="border-bottom:1px solid var(--border)">';
       html += '<td style="padding:8px 10px;font-weight:600">' + p.date + '</td>';
+      html += '<td style="padding:8px 10px">' + (p.block || '—') + '</td>';
       html += '<td style="padding:8px 10px"><span style="background:' + typeColor + '22;color:' + typeColor + ';border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600">' + p.type + '</span></td>';
       html += '<td style="padding:8px 10px;color:var(--text2)">' + (p.notes || '—') + '</td>';
-      html += '<td style="padding:8px 10px;text-align:center"><button onclick="deletePruning(' + p.id + ')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px" title="Delete">×</button></td>';
+      html += '<td style="padding:8px 10px;text-align:center">';
+      html += '<button onclick="editPruning(' + p.id + ')" style="background:none;border:none;cursor:pointer;font-size:14px;" title="Edit">✏️</button>';
+      html += '<button onclick="deletePruning(' + p.id + ')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px" title="Delete">×</button>';
+      html += '</td>';
       html += '</tr>';
     });
     html += '</tbody></table></div>';
