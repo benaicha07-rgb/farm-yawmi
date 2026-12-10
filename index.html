@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.71</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.72</div>
       </div>
     </div>
   </div>
@@ -8641,28 +8641,55 @@ function dupNoteNextYear(key, id){
 
 
 // ── Library ──
+var _editingResourceId = null;
 function saveResource(){
   var title = document.getElementById('lib-title').value.trim();
   var url = document.getElementById('lib-url').value.trim();
   if(!title || !url) return alert('Title and URL are required');
   if(!D.resources) D.resources = [];
-  D.resources.push({
-    id: Date.now(),
+  var data = {
     title: title,
     url: url,
     type: document.getElementById('lib-type').value,
-    cat: document.getElementById('lib-cat').value.trim(),
-    note: document.getElementById('lib-note').value.trim(),
-    ts: new Date().toISOString()
-  });
+    cat: document.getElementById('lib-cat').value,
+    note: document.getElementById('lib-note').value.trim()
+  };
+  if(_editingResourceId){
+    var existing = D.resources.find(function(r){ return r.id === _editingResourceId; });
+    if(existing){
+      existing.title = data.title;
+      existing.url = data.url;
+      existing.type = data.type;
+      existing.cat = data.cat;
+      existing.note = data.note;
+    }
+    _editingResourceId = null;
+  } else {
+    data.id = Date.now();
+    data.ts = new Date().toISOString();
+    D.resources.push(data);
+  }
   save();
   renderLibrary();
   document.getElementById('lib-title').value = '';
   document.getElementById('lib-url').value = '';
   document.getElementById('lib-cat').value = '';
   document.getElementById('lib-note').value = '';
-  toggleEl('lib-form');
+  document.getElementById('lib-form').style.display = 'none';
   showToast('Saved to Library');
+}
+
+function editResource(id){
+  var r = (D.resources||[]).find(function(x){ return x.id === id; });
+  if(!r) return;
+  _editingResourceId = id;
+  document.getElementById('lib-title').value = r.title;
+  document.getElementById('lib-url').value = r.url;
+  document.getElementById('lib-type').value = r.type;
+  document.getElementById('lib-cat').value = r.cat || '';
+  document.getElementById('lib-note').value = r.note || '';
+  document.getElementById('lib-form').style.display = 'block';
+  document.getElementById('lib-title').focus();
 }
 
 function deleteResource(id){
@@ -8688,7 +8715,10 @@ function renderLibrary(){
     if(r.cat) html += '<div style="font-size:11px;color:var(--text3);margin-top:2px;">'+r.cat+'</div>';
     if(r.note) html += '<div style="font-size:12px;color:var(--text2);margin-top:4px;">'+r.note+'</div>';
     html += '</div>';
-    html += '<button onclick="deleteResource('+r.id+')" style="border:none;background:none;color:#ccc;cursor:pointer;font-size:16px;">×</button>';
+    html += '<div style="display:flex;gap:4px;flex-shrink:0;">';
+    html += '<button onclick="editResource('+r.id+')" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Edit">✏️</button>';
+    html += '<button onclick="deleteResource('+r.id+')" style="border:none;background:none;color:#ccc;cursor:pointer;font-size:16px;" title="Delete">×</button>';
+    html += '</div>';
     html += '</div></div>';
   });
   el.innerHTML = html;
