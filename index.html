@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.80</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.81</div>
       </div>
     </div>
   </div>
@@ -7898,22 +7898,26 @@ function renderEduProgram(){
   var prog = JSON.parse(localStorage.getItem('farm_edu_progress')||'{}');
   var total = 0, done = 0;
   var html = '';
-  EDU_PROGRAM.forEach(function(ph){
-    html += '<div style="margin-bottom:14px;border:1px solid var(--border);border-radius:10px;overflow:hidden;">';
-    html += '<div style="background:var(--surface2);padding:8px 12px;font-weight:700;font-size:13px;">'+ph.title+'</div>';
+  EDU_PROGRAM.forEach(function(ph, pi){
+    var pKey = 'edu_ph_'+pi;
+    var pOpen = localStorage.getItem(pKey) === '1';
+    html += '<div style="margin-bottom:12px;border:1px solid var(--border);border-radius:10px;overflow:hidden;direction:ltr;text-align:left;">';
+    html += '<div onclick="toggleEduPhase('+pi+')" style="background:var(--surface2);padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;">';
+    html += '<span>'+ph.title+'</span><span id="edu-arrow-'+pi+'">'+(pOpen?'▼':'▶')+'</span></div>';
+    html += '<div id="edu-ph-body-'+pi+'" style="display:'+(pOpen?'block':'none')+';">';
     ph.days.forEach(function(day){
       total++;
       var key = 'd'+day.d;
       var checked = prog[key] ? 'checked' : '';
       if(prog[key]) done++;
-      html += '<div style="border-top:1px solid var(--border);padding:10px 12px;">';
-      html += '<label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px;">';
-      html += '<input type="checkbox" '+checked+' onchange="toggleEduDay('+day.d+',this.checked)" style="margin-top:2px;">';
-      html += '<div style="flex:1;"><b>Day '+day.d+' — '+day.task+'</b>';
-      if(day.study) html += '<div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.4;">'+day.study+'</div>';
+      html += '<div style="border-top:1px solid var(--border);padding:10px 14px;direction:ltr;text-align:left;">';
+      html += '<label style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;font-size:14px;direction:ltr;">';
+      html += '<input type="checkbox" '+checked+' onchange="toggleEduDay('+day.d+',this.checked)" style="margin-top:3px;flex-shrink:0;">';
+      html += '<div style="flex:1;min-width:0;"><div style="font-weight:600;">Day '+day.d+' — '+day.task+'</div>';
+      if(day.study) html += '<div style="font-size:13px;color:var(--text2);margin-top:6px;line-height:1.5;white-space:normal;">'+day.study+'</div>';
       html += '</div></label></div>';
     });
-    html += '</div>';
+    html += '</div></div>';
   });
   el.innerHTML = html;
   var pct = total ? Math.round(done/total*100) : 0;
@@ -7929,6 +7933,17 @@ setTimeout(function(){
 setTimeout(function(){
   if(document.getElementById('edu-phases')) renderEduProgram();
 }, 800);
+
+
+function toggleEduPhase(pi){
+  var b = document.getElementById('edu-ph-body-'+pi);
+  var a = document.getElementById('edu-arrow-'+pi);
+  if(!b) return;
+  var open = b.style.display !== 'none';
+  b.style.display = open ? 'none' : 'block';
+  if(a) a.textContent = open ? '▶' : '▼';
+  localStorage.setItem('edu_ph_'+pi, open ? '0' : '1');
+}
 
 function toggleEduDay(day, checked){
   var prog = JSON.parse(localStorage.getItem('farm_edu_progress')||'{}');
