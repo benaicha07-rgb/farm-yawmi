@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.62</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.63</div>
       </div>
     </div>
   </div>
@@ -8642,11 +8642,16 @@ function renderNotesPage(){
       html += '<div style="margin-bottom:12px;">';
       html += '<div style="font-size:11px;font-weight:700;color:'+color+';text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;padding:0 2px;">'+TYPE_LABELS[type]+'</div>';
 
-      // Season month order: Nov-Oct
-      var seasonMonthKeys = [(parseInt(seasonYr)-1)+'-11',(parseInt(seasonYr)-1)+'-12',
-        seasonYr+'-01',seasonYr+'-02',seasonYr+'-03',seasonYr+'-04',seasonYr+'-05',seasonYr+'-06',
-        seasonYr+'-07',seasonYr+'-08',seasonYr+'-09',seasonYr+'-10'];
-      var sortedMonths = seasonMonthKeys.filter(function(mk){ return seasonGroups[seasonYr][type][mk]; });
+      // Season month order: Nov-Oct (same as Tasks)
+      var sy = parseInt(seasonYr);
+      var seasonMonthKeys = [
+        (sy-1)+'-11', (sy-1)+'-12',
+        sy+'-01', sy+'-02', sy+'-03', sy+'-04',
+        sy+'-05', sy+'-06', sy+'-07', sy+'-08',
+        sy+'-09', sy+'-10'
+      ];
+      var available = Object.keys(seasonGroups[seasonYr][type] || {});
+      var sortedMonths = seasonMonthKeys.filter(function(mk){ return available.indexOf(mk) !== -1; });
       var nowMonthKey = new Date().toISOString().slice(0,7);
       sortedMonths.forEach(function(calMonth){
       var monthLabel = calMonth !== 'unknown'
