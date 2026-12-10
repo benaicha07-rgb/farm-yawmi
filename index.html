@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.73</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.75</div>
       </div>
     </div>
   </div>
@@ -7738,7 +7738,7 @@ async function analyzeTreePhoto() {
   var hasPhoto = !!_prunePhotoBase64;
   var langLine = lang === 'Arabic' ? 'أجب باللغة العربية فقط. استخدم مصطلحات زراعية عربية واضحة.' : lang === 'French' ? 'Réponds entièrement en français.' : 'Respond in English.';
   var context = 'You are an expert fruit tree pruning agronomist for orchards at ~1,200m altitude in semi-arid Algeria (Khenchela). ';
-  var photoQ = 'I am sharing a photo of my ' + species + ' in my orchard. Current month: ' + month + '. Please: 1. Describe the tree shape and condition. 2. Should I prune now or wait? 3. Which exact branches to remove and why. 4. Correct technique: tools, cut angle, wound treatment. 5. Any warnings. I have hand pruners, loppers and a pruning saw.';
+  var photoQ = 'I am sharing a photo of my ' + species + ' in my orchard. Current month: ' + month + '. Give practical pruning advice in the style of a clear field guide:\n\n1. Overall shape now and target shape after pruning.\n2. Branches to REMOVE (list them clearly, like red marks): water sprouts, inward-growing, crossing, weak, or too vertical.\n3. Branches to KEEP (like green marks): well-spaced main scaffold branches (aim for 4-5 main branches).\n4. Final result: how the tree should look (open center, balanced).\n5. Step-by-step cuts: where to cut, angle, tools.\n6. Warnings for this month and species.\n\nBe specific and visual in description so I can apply it easily while looking at the tree. I have hand pruners, loppers and a pruning saw.';
   var textQ  = 'I have a ' + species + ' in Khenchela orchard. Current month: ' + month + '. Please: 1. Is ' + month + ' right for pruning this species? 2. Type of pruning recommended. 3. Which branches to prioritize. 4. Exact technique and tools. 5. What to avoid.';
   var prompt = langLine + ' ' + context + (hasPhoto ? photoQ : textQ);
   document.getElementById('ai-prune-result').style.display = 'none';
@@ -7828,6 +7828,19 @@ function savePruning() {
   save();
   document.getElementById('prune-notes').value = '';
   renderPruning();
+}
+
+function editPruning(id){
+  var p = (D.pruning||[]).find(function(x){ return x.id === id; });
+  if(!p) return;
+  document.getElementById('prune-species').value = p.species || '';
+  document.getElementById('prune-date').value = p.date || '';
+  document.getElementById('prune-type').value = p.type || '';
+  if(document.getElementById('prune-block')) document.getElementById('prune-block').value = p.block || '';
+  document.getElementById('prune-notes').value = p.notes || '';
+  D.pruning = D.pruning.filter(function(x){ return x.id !== id; });
+  document.getElementById('prune-species').scrollIntoView({behavior:'smooth'});
+  showToast('Editing pruning entry — update fields and click Save');
 }
 
 function deletePruning(id) {
