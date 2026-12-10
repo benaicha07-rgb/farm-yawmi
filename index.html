@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.66</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.67</div>
       </div>
     </div>
   </div>
@@ -6015,7 +6015,9 @@ function addBlockLabels() {
     var center = BLOCK_CENTERS[id];
     var info = BLOCK_INFO[id];
     var irrig = getBlockIrrigInfo(id);
-    var circleColor = irrig ? irrig.statusColor : '#94a3b8';
+    var mo = new Date().getMonth();
+    var isWinter = (mo >= 10 || mo <= 2); // Nov-Mar
+    var circleColor = isWinter ? '#94a3b8' : (irrig ? irrig.statusColor : '#94a3b8');
     var pulse = irrig && irrig.overdue ? 'animation:blockGlow 1s infinite' : irrig && irrig.warning ? 'animation:blockGlow 2s infinite' : '';
 
     // Tooltip
@@ -6996,9 +6998,13 @@ function editTask(id) {
   blockCheckboxes += '</div></div>';
 
   var summaryToggle = '<div style="margin-bottom:12px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2)"><input type="checkbox" id="ef-is-summary" style="width:15px;height:15px;accent-color:#f59e0b;"'+(t.isSummary?' checked':'')+'/> ⭐ Add to Summary · أضف إلى الملخص</label></div>';
+  var statusOpts = '<option value="pending"'+(t.status!=='progress'&&t.status!=='done'?' selected':'')+'>Pending · قيد الانتظار</option>'
+    + '<option value="progress"'+(t.status==='progress'?' selected':'')+'>In Progress · قيد التنفيذ</option>'
+    + '<option value="done"'+(t.status==='done'||t.done?' selected':'')+'>Done · مكتمل</option>';
   var html = '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:16px">✏️ Edit Task · تعديل المهمة</div>'
     + editField('Title · العنوان','title',t.title)
     + editField('Date · التاريخ','date',t.date,'date')
+    + '<div style="margin-bottom:12px"><label style="font-size:12px;font-weight:600;color:var(--text2);display:block;margin-bottom:4px">Status · الحالة</label><select id="ef-status" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:14px">'+statusOpts+'</select></div>'
     + blockCheckboxes
     + '<div style="margin-bottom:12px"><label style="font-size:12px;font-weight:600;color:var(--text2);display:block;margin-bottom:4px">Category · الفئة</label><select id="ef-cat" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:14px">'+catOpts+'</select></div>'
     + editField('Notes · ملاحظات','notes',t.notes)
@@ -7007,6 +7013,8 @@ function editTask(id) {
   showEditModal(html, function(){
     t.title = ef('title')||t.title;
     t.date = ef('date')||t.date;
+    t.status = document.getElementById('ef-status') ? document.getElementById('ef-status').value : (t.status||'pending');
+    t.done = (t.status === 'done');
     // Read checked blocks
     var checkedBlocks = [];
     document.querySelectorAll('#ef-block-checks input[type=checkbox]:checked').forEach(function(cb){ checkedBlocks.push(cb.value); });
