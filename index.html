@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.77</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.78</div>
       </div>
     </div>
   </div>
@@ -1678,6 +1678,21 @@ function loadLeafletIfNeeded(cb){
         <div style="background:#fff7ed;border-radius:8px;padding:10px;"><b>🍒 Cherry · كرز</b><br>After harvest (summer) · Avoid winter</div>
         <div style="background:#f5f3ff;border-radius:8px;padding:10px;"><b>🌺 Pomegranate · رمان</b><br>Jan–Feb (dormant)</div>
       </div>
+    </div>
+  </div>
+
+
+  <!-- Pruning Education Program -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head">
+      <h3>🎓 Pruning Education · برنامج تعليم التقليم</h3>
+      <span id="edu-progress" style="font-size:12px;color:var(--text3);"></span>
+    </div>
+    <div style="padding:12px 14px;" id="edu-body">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px;">
+        Intensive 14-day program. Complete each day before starting real pruning.
+      </div>
+      <div id="edu-phases"></div>
     </div>
   </div>
 
@@ -7850,7 +7865,71 @@ function deletePruning(id) {
   renderPruning();
 }
 
+
+// ── Pruning Education Program ──
+var EDU_PROGRAM = [
+  {phase:1, title:'Phase 1 — Basics · الأساسيات', days:[
+    {d:1, task:'Learn tools: shears, loppers, saw, disinfectant. Sharpen and clean them.'},
+    {d:2, task:'Study open-center principles for apples. Watch 1 short pruning video.'},
+    {d:3, task:'Memorize what to cut (water sprouts, inward, crossing) vs keep (4-5 main branches).'}
+  ]},
+  {phase:2, title:'Phase 2 — Practice on photos · التمرين على الصور', days:[
+    {d:4, task:'Take 5 photos of your trees from different angles.'},
+    {d:5, task:'Mark red (cut) and green (keep) on the photos. Compare with reference diagram.'},
+    {d:6, task:'Review your markings. Note 3 things you would change.'}
+  ]},
+  {phase:3, title:'Phase 3 — First real cuts · أول قص حقيقي', days:[
+    {d:7, task:'Prune ONE young tree using the checklist. Take before/after photos.'},
+    {d:8, task:'Review yesterday\'s tree. Disinfect tools. Prune a second tree more carefully.'},
+    {d:9, task:'Prune 2 more trees. Focus on selecting only 4-5 main branches.'},
+    {d:10, task:'Review all pruned trees. Write notes on what looked good or wrong.'}
+  ]},
+  {phase:4, title:'Phase 4 — Build confidence · بناء الثقة', days:[
+    {d:11, task:'Prune 3 trees independently. Time yourself.'},
+    {d:12, task:'Review previous trees after 1 day. Adjust technique if needed.'},
+    {d:13, task:'Prune 4 trees. Practice clean cuts just above outward buds.'},
+    {d:14, task:'Final review. Mark program complete if you feel ready.'}
+  ]}
+];
+
+function renderEduProgram(){
+  var el = document.getElementById('edu-phases');
+  if(!el) return;
+  var prog = JSON.parse(localStorage.getItem('farm_edu_progress')||'{}');
+  var total = 0, done = 0;
+  var html = '';
+  EDU_PROGRAM.forEach(function(ph){
+    html += '<div style="margin-bottom:14px;border:1px solid var(--border);border-radius:10px;overflow:hidden;">';
+    html += '<div style="background:var(--surface2);padding:8px 12px;font-weight:700;font-size:13px;">'+ph.title+'</div>';
+    ph.days.forEach(function(day){
+      total++;
+      var key = 'd'+day.d;
+      var checked = prog[key] ? 'checked' : '';
+      if(prog[key]) done++;
+      html += '<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-top:1px solid var(--border);cursor:pointer;font-size:13px;">';
+      html += '<input type="checkbox" '+checked+' onchange="toggleEduDay('+day.d+',this.checked)" style="margin-top:2px;">';
+      html += '<div><b>Day '+day.d+'</b> — '+day.task+'</div>';
+      html += '</label>';
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+  var pct = total ? Math.round(done/total*100) : 0;
+  var pe = document.getElementById('edu-progress');
+  if(pe) pe.textContent = done+'/'+total+' ('+pct+'%)';
+  if(pct === 100 && pe) pe.innerHTML = '<span style="color:var(--green);font-weight:700;">✓ Ready to prune</span>';
+}
+
+function toggleEduDay(day, checked){
+  var prog = JSON.parse(localStorage.getItem('farm_edu_progress')||'{}');
+  prog['d'+day] = checked;
+  localStorage.setItem('farm_edu_progress', JSON.stringify(prog));
+  renderEduProgram();
+}
+
+
 function renderPruning() {
+  renderEduProgram();
   // Set default date to today if empty
   var dateEl = document.getElementById('prune-date');
   if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().split('T')[0];
