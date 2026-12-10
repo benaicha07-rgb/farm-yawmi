@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.84</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.85</div>
       </div>
     </div>
   </div>
@@ -1610,6 +1610,23 @@ function loadLeafletIfNeeded(cb){
 
 <!-- ═══ LIVESTOCK ═══ -->
 <div id="page-pruning" class="page">
+<!-- Recommended windows -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head"><h3>📅 Recommended pruning windows · مواعيد التقليم</h3></div>
+    <div style="padding:12px 14px;font-size:13px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+        <div style="background:#f0fdf4;border-radius:8px;padding:10px;"><b>🍎 Apple · تفاح</b><br>Dec–Feb (dormant) · Summer light Jun–Jul</div>
+        <div style="background:#fef3c7;border-radius:8px;padding:10px;"><b>🍑 Peach · خوخ</b><br>Jan–Feb (dormant) · Summer after harvest</div>
+        <div style="background:#ecfdf5;border-radius:8px;padding:10px;"><b>🫒 Olive · زيتون</b><br>Feb–Mar (after frost)</div>
+        <div style="background:#fdf2f8;border-radius:8px;padding:10px;"><b>🍇 Grapes · عنب</b><br>Jan–Feb (dormant) · Summer green pruning</div>
+        <div style="background:#fff7ed;border-radius:8px;padding:10px;"><b>🍒 Cherry · كرز</b><br>After harvest (summer) · Avoid winter</div>
+        <div style="background:#f5f3ff;border-radius:8px;padding:10px;"><b>🌺 Pomegranate · رمان</b><br>Jan–Feb (dormant)</div>
+      </div>
+    </div>
+  </div>
+
+
+  
   <div class="card" style="margin-bottom:14px">
     <div class="card-head" onclick="togglePruneLog()" style="cursor:pointer;">
       <h3>✂️ Pruning log · سجل التقليم</h3>
@@ -1675,23 +1692,10 @@ function loadLeafletIfNeeded(cb){
 
 
   </div>
-<!-- Recommended windows -->
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-head"><h3>📅 Recommended pruning windows · مواعيد التقليم</h3></div>
-    <div style="padding:12px 14px;font-size:13px;">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
-        <div style="background:#f0fdf4;border-radius:8px;padding:10px;"><b>🍎 Apple · تفاح</b><br>Dec–Feb (dormant) · Summer light Jun–Jul</div>
-        <div style="background:#fef3c7;border-radius:8px;padding:10px;"><b>🍑 Peach · خوخ</b><br>Jan–Feb (dormant) · Summer after harvest</div>
-        <div style="background:#ecfdf5;border-radius:8px;padding:10px;"><b>🫒 Olive · زيتون</b><br>Feb–Mar (after frost)</div>
-        <div style="background:#fdf2f8;border-radius:8px;padding:10px;"><b>🍇 Grapes · عنب</b><br>Jan–Feb (dormant) · Summer green pruning</div>
-        <div style="background:#fff7ed;border-radius:8px;padding:10px;"><b>🍒 Cherry · كرز</b><br>After harvest (summer) · Avoid winter</div>
-        <div style="background:#f5f3ff;border-radius:8px;padding:10px;"><b>🌺 Pomegranate · رمان</b><br>Jan–Feb (dormant)</div>
-      </div>
-    </div>
+    <div id="pruning-summary" style="margin-bottom:14px;padding:0 14px;"></div>
+    <div id="pruning-history" style="padding:0 14px 14px;"></div>
   </div>
-
-
-  <!-- Pruning Education Program -->
+<!-- Pruning Education Program -->
   <div class="card" style="margin-bottom:14px">
     <div class="card-head">
       <h3>🎓 Pruning Education · برنامج تعليم التقليم</h3>
@@ -1816,8 +1820,7 @@ function loadLeafletIfNeeded(cb){
     </div>
   </div>
 
-  <div id="pruning-summary" style="margin-bottom:14px"></div>
-  <div id="pruning-history"></div>
+
 </div>
 
 <div id="page-livestock" class="page">
@@ -7912,7 +7915,8 @@ function renderEduProgram(){
     var pOpen = localStorage.getItem(pKey) === '1';
     html += '<div style="margin-bottom:10px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;direction:ltr !important;text-align:left !important;">';
     var phaseDone = ph.days.every(function(d){ return prog['d'+d.d]; });
-    var phaseBg = phaseDone ? '#dcfce7' : '#f3f4f6';
+    var phaseStarted = ph.days.some(function(d){ return prog['d'+d.d]; });
+    var phaseBg = phaseDone ? '#dcfce7' : (phaseStarted ? '#ffedd5' : '#f3f4f6');
     html += '<div onclick="toggleEduPhase('+pi+')" style="background:'+phaseBg+';padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;direction:ltr;display:flex;justify-content:space-between;align-items:center;">';
     html += '<span>'+ph.title+(phaseDone?' ✓':'')+'</span><span id="edu-arrow-'+pi+'" style="font-size:12px;">'+(pOpen?'▼':'▶')+'</span></div>';
     html += '<div id="edu-ph-body-'+pi+'" style="display:'+(pOpen?'block':'none')+';background:#fff;">';
