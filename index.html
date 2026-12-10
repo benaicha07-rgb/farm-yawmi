@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.60</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.61</div>
       </div>
     </div>
   </div>
@@ -8610,17 +8610,44 @@ function renderNotesPage(){
     return;
   }
 
-  var html = '';
-  ['month','block','tree','general','day'].forEach(function(type){
-    if(!grouped[type]) return;
-    var color = TYPE_COLORS[type];
-    html += '<div style="margin-bottom:20px;">';
-    html += '<div style="font-size:12px;font-weight:700;color:'+color+';text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding:0 2px;border-bottom:2px solid '+color+'33;padding-bottom:6px;">'+TYPE_LABELS[type]+'</div>';
+  // Group by season instead of type
+  var seasonGroups = {};
+  Object.keys(grouped).forEach(function(type){
+    Object.keys(grouped[type]).forEach(function(calMonth){
+      if(calMonth === 'unknown') return;
+      var seasonYear = getSeasonYear(calMonth+'-15');
+      if(!seasonYear) return;
+      if(!seasonGroups[seasonYear]) seasonGroups[seasonYear] = {};
+      if(!seasonGroups[seasonYear][type]) seasonGroups[seasonYear][type] = {};
+      seasonGroups[seasonYear][type][calMonth] = grouped[type][calMonth];
+    });
+  });
 
-    // Sort months Jan→Dec (ascending) within each year
-    var nowMonthKey = new Date().toISOString().slice(0,7);
-    var sortedMonths = Object.keys(grouped[type]).sort();
-    sortedMonths.forEach(function(calMonth){
+  var html = '';
+  var currentSeason = getSeasonYear(new Date().toISOString().slice(0,10));
+  Object.keys(seasonGroups).sort().forEach(function(seasonYr){
+    var isCur = parseInt(seasonYr) === currentSeason;
+    var yColor = isCur ? '#f97316' : '#6366f1';
+    html += '<div style="margin-bottom:16px;border-radius:12px;overflow:hidden;border:2px solid '+yColor+';opacity:'+(isCur?1:0.7)+';">';
+    html += '<div onclick="toggleNoteSeason(\''+seasonYr+'\')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:'+yColor+';cursor:pointer;user-select:none;">';
+    html += '<div><div style="font-weight:800;font-size:15px;color:#fff;">'+(isCur?'<span class="live-badge">Current</span> ':'')+'Season '+seasonYr+'</div>';
+    html += '<div style="font-size:11px;color:rgba(255,255,255,.85);">Nov '+(parseInt(seasonYr)-1)+' – Oct '+seasonYr+'</div></div>';
+    html += '<span id="ns-arrow-'+seasonYr+'" style="color:#fff;font-size:13px;">▼</span>';
+    html += '</div>';
+    html += '<div id="ns-body-'+seasonYr+'" style="display:block;background:#fff;padding:10px;">';
+
+    ['month','block','tree','general','day'].forEach(function(type){
+      if(!seasonGroups[seasonYr][type]) return;
+      var color = TYPE_COLORS[type];
+      html += '<div style="margin-bottom:12px;">';
+      html += '<div style="font-size:11px;font-weight:700;color:'+color+';text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;padding:0 2px;">'+TYPE_LABELS[type]+'</div>';
+
+      // Season month order: Nov-Oct
+      var seasonMonthKeys = [(parseInt(seasonYr)-1)+'-11',(parseInt(seasonYr)-1)+'-12',
+        seasonYr+'-01',seasonYr+'-02',seasonYr+'-03',seasonYr+'-04',seasonYr+'-05',seasonYr+'-06',
+        seasonYr+'-07',seasonYr+'-08',seasonYr+'-09',seasonYr+'-10'];
+      var sortedMonths = seasonMonthKeys.filter(function(mk){ return seasonGroups[seasonYr][type][mk]; });
+      sortedMonths.forEach(function(calMonth){
       var monthLabel = calMonth !== 'unknown'
         ? new Date(calMonth+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'})
         : 'Unknown date';
@@ -8670,10 +8697,21 @@ function renderNotesPage(){
       });
       html += '</div></div>';
     });
-    html += '</div>';
+      html += '</div>';
+    });
+    html += '</div></div>'; // close season body and season card
   });
 
   container.innerHTML = html;
+}
+
+function toggleNoteSeason(yr){
+  var body = document.getElementById('ns-body-'+yr);
+  var arrow = document.getElementById('ns-arrow-'+yr);
+  if(!body) return;
+  var open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  if(arrow) arrow.textContent = open ? '▶' : '▼';
 }
 
 // ── Month note inline in Tasks tab ──
