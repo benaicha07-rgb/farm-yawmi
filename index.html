@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.83</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.84</div>
       </div>
     </div>
   </div>
@@ -1611,9 +1611,11 @@ function loadLeafletIfNeeded(cb){
 <!-- ═══ LIVESTOCK ═══ -->
 <div id="page-pruning" class="page">
   <div class="card" style="margin-bottom:14px">
-    <div class="card-head">
+    <div class="card-head" onclick="togglePruneLog()" style="cursor:pointer;">
       <h3>✂️ Pruning log · سجل التقليم</h3>
+      <span id="prune-log-arrow">▶</span>
     </div>
+    <div id="prune-log-body" style="display:none;">
     <div style="display:flex;flex-wrap:wrap;gap:10px;padding:14px;border-bottom:1px solid var(--border);">
       <div class="fg" style="flex:1;min-width:130px">
         <label>Species · النوع</label>
@@ -1672,7 +1674,8 @@ function loadLeafletIfNeeded(cb){
   </div>
 
 
-  <!-- Recommended windows -->
+  </div>
+<!-- Recommended windows -->
   <div class="card" style="margin-bottom:14px">
     <div class="card-head"><h3>📅 Recommended pruning windows · مواعيد التقليم</h3></div>
     <div style="padding:12px 14px;font-size:13px;">
@@ -7908,8 +7911,10 @@ function renderEduProgram(){
     var pKey = 'edu_ph_'+pi;
     var pOpen = localStorage.getItem(pKey) === '1';
     html += '<div style="margin-bottom:10px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;direction:ltr !important;text-align:left !important;">';
-    html += '<div onclick="toggleEduPhase('+pi+')" style="background:#f3f4f6;padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;direction:ltr;display:flex;justify-content:space-between;align-items:center;">';
-    html += '<span>'+ph.title+'</span><span id="edu-arrow-'+pi+'" style="font-size:12px;">'+(pOpen?'▼':'▶')+'</span></div>';
+    var phaseDone = ph.days.every(function(d){ return prog['d'+d.d]; });
+    var phaseBg = phaseDone ? '#dcfce7' : '#f3f4f6';
+    html += '<div onclick="toggleEduPhase('+pi+')" style="background:'+phaseBg+';padding:10px 14px;font-weight:700;font-size:14px;cursor:pointer;direction:ltr;display:flex;justify-content:space-between;align-items:center;">';
+    html += '<span>'+ph.title+(phaseDone?' ✓':'')+'</span><span id="edu-arrow-'+pi+'" style="font-size:12px;">'+(pOpen?'▼':'▶')+'</span></div>';
     html += '<div id="edu-ph-body-'+pi+'" style="display:'+(pOpen?'block':'none')+';background:#fff;">';
     ph.days.forEach(function(day){
       total++;
@@ -7925,9 +7930,14 @@ function renderEduProgram(){
       html += '<div style="flex:1;">';
       html += '<div class="edu-title" style="font-weight:600;font-size:14px;color:#111;">Day '+day.d+' — '+day.task+(isNext?' <span style="font-size:11px;background:#f59e0b;color:#fff;padding:1px 6px;border-radius:8px;margin-left:6px;">Next</span>':'')+'</div>';
       if(day.study) html += '<div style="font-size:13px;color:#4b5563;margin-top:6px;line-height:1.5;">'+day.study+'</div>';
+      var noteVal = (localStorage.getItem('edu_note_d'+day.d)||'');
+      html += '<textarea onchange="saveEduNote(\'d'+day.d+'\',this.value)" placeholder="Your notes · ملاحظاتك" style="width:100%;margin-top:8px;padding:6px;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;min-height:40px;resize:vertical;">'+noteVal+'</textarea>';
       html += '</div></div></div>';
     });
-    html += '</div></div>';
+    var pNote = localStorage.getItem('edu_note_ph'+pi)||'';
+    html += '<div style="padding:8px 14px;border-top:1px solid #e5e7eb;background:#fafafa;">';
+    html += '<textarea onchange="saveEduNote(\'ph'+pi+'\',this.value)" placeholder="Phase notes · ملاحظات المرحلة" style="width:100%;padding:6px;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;min-height:36px;">'+pNote+'</textarea>';
+    html += '</div></div></div>';
   });
   el.innerHTML = html;
   var pct = total ? Math.round(done/total*100) : 0;
@@ -7955,6 +7965,11 @@ function toggleEduPhase(pi){
   localStorage.setItem('edu_ph_'+pi, open ? '0' : '1');
 }
 
+
+function saveEduNote(key, val){
+  localStorage.setItem('edu_note_'+key, val);
+}
+
 function toggleEduDay(day, checked){
   var prog = JSON.parse(localStorage.getItem('farm_edu_progress')||'{}');
   prog['d'+day] = checked;
@@ -7962,6 +7977,16 @@ function toggleEduDay(day, checked){
   renderEduProgram();
 }
 
+
+
+function togglePruneLog(){
+  var b = document.getElementById('prune-log-body');
+  var a = document.getElementById('prune-log-arrow');
+  if(!b) return;
+  var open = b.style.display !== 'none';
+  b.style.display = open ? 'none' : 'block';
+  if(a) a.textContent = open ? '▶' : '▼';
+}
 
 function renderPruning() {
   renderEduProgram();
