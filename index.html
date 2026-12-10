@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.67</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.68</div>
       </div>
     </div>
   </div>
@@ -3393,11 +3393,14 @@ function renderTasks(){
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
   function taskRow(t) {
-    var isOverdue = !t.done && t.date && new Date(t.date) < today;
+    var isProgress = t.status === 'progress';
+    var isOverdue = !t.done && !isProgress && t.date && new Date(t.date) < today;
     var dateLabel = t.date ? new Date(t.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}) : '';
-    var borderStyle = isOverdue ? 'border-left:3px solid #d63030;padding-left:10px;' : '';
-    var titleStyle = t.done ? 'text-decoration:line-through;color:#aaa;' : (isOverdue ? 'color:#d63030;' : '');
+    var borderStyle = isProgress ? 'border-left:3px solid #f59e0b;padding-left:10px;background:#fffbeb;' : (isOverdue ? 'border-left:3px solid #d63030;padding-left:10px;' : '');
+    var titleStyle = t.done ? 'text-decoration:line-through;color:#aaa;' : (isProgress ? 'color:#92400e;' : (isOverdue ? 'color:#d63030;' : ''));
     var rowDoneStyle = t.done ? 'background:#f3f4f5;opacity:0.72;border-radius:8px;' : '';
+    var checkClass = isProgress ? 'progress' : (t.done ? 'done' : '');
+    var checkIcon = isProgress ? '◐' : (t.done ? '✓' : '');
     var purchaseHtml = '';
     if (t.purchase) {
       var p = t.purchase;
@@ -3411,7 +3414,7 @@ function renderTasks(){
       +'</div>';
     }
     return '<div class="task-row" style="'+borderStyle+rowDoneStyle+'">'
-      +'<div class="task-check '+(t.done?'done':'')+'" onclick="toggleTask('+t.id+')">'+(t.done?'&#10003;':'')+'</div>'
+      +'<div class="task-check '+checkClass+'" onclick="toggleTask('+t.id+')">'+checkIcon+'</div>'
       +'<div style="flex:1;min-width:0;">'
         +'<div style="font-size:14px;font-weight:500;'+titleStyle+'">'+t.title+'</div>'
         +'<div style="font-size:12px;color:var(--text3);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;">'
