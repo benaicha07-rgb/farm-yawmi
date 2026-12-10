@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.86</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.88</div>
       </div>
     </div>
   </div>
@@ -7987,6 +7987,7 @@ function togglePruneLog(){
   var open = b.style.display !== 'none';
   b.style.display = open ? 'none' : 'block';
   if(a) a.textContent = open ? '▶' : '▼';
+  if(!open) renderPruning();
 }
 
 function renderPruning() {
@@ -8033,7 +8034,7 @@ function renderPruning() {
   var histEl = document.getElementById('pruning-history');
   if (!histEl) return;
   if (pruning.length === 0) {
-    histEl.innerHTML = '<div class="card" style="text-align:center;padding:40px;color:var(--text3)">✂️ No pruning records yet.<br>أضف أول تسجيل تقليم أعلاه.</div>';
+    histEl.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);font-size:13px;">✂️ No pruning records yet.<br>أضف أول تسجيل تقليم أعلاه.</div>';
     return;
   }
 
