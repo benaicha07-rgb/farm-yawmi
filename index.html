@@ -577,7 +577,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.70</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.71</div>
       </div>
     </div>
   </div>
@@ -2253,7 +2253,20 @@ function loadLeafletIfNeeded(cb){
           <option value="social">Social post · منشور</option>
           <option value="document">Document · مستند</option>
         </select>
-        <input type="text" id="lib-cat" placeholder="Category · الفئة (optional)" style="padding:8px;border:1px solid var(--border);border-radius:6px;">
+        <select id="lib-cat" style="padding:8px;border:1px solid var(--border);border-radius:6px;">
+          <option value="">— Category · الفئة —</option>
+          <option value="تفاح · Apple">تفاح · Apple</option>
+          <option value="خوخ · Peach">خوخ · Peach</option>
+          <option value="زيتون · Olive">زيتون · Olive</option>
+          <option value="عنب · Grapes">عنب · Grapes</option>
+          <option value="ليمون · Lemon">ليمون · Lemon</option>
+          <option value="ورد · Rose">ورد · Rose</option>
+          <option value="توت · Mulberry">توت · Mulberry</option>
+          <option value="رمان · Pomegranate">رمان · Pomegranate</option>
+          <option value="كرز · Cherry">كرز · Cherry</option>
+          <option value="نعناع · Mint">نعناع · Mint</option>
+          <option value="عام · General">عام · General</option>
+        </select>
       </div>
       <input type="text" id="lib-note" placeholder="Note · ملاحظة (optional)" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;">
       <div style="display:flex;gap:6px;justify-content:flex-end;">
