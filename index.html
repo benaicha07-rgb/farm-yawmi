@@ -574,7 +574,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.61</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.62</div>
       </div>
     </div>
   </div>
@@ -8647,11 +8647,12 @@ function renderNotesPage(){
         seasonYr+'-01',seasonYr+'-02',seasonYr+'-03',seasonYr+'-04',seasonYr+'-05',seasonYr+'-06',
         seasonYr+'-07',seasonYr+'-08',seasonYr+'-09',seasonYr+'-10'];
       var sortedMonths = seasonMonthKeys.filter(function(mk){ return seasonGroups[seasonYr][type][mk]; });
+      var nowMonthKey = new Date().toISOString().slice(0,7);
       sortedMonths.forEach(function(calMonth){
       var monthLabel = calMonth !== 'unknown'
         ? new Date(calMonth+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'})
         : 'Unknown date';
-      var entries = grouped[type][calMonth];
+      var entries = seasonGroups[seasonYr][type][calMonth] || [];
       var mKey = 'nm_'+type+'_'+calMonth;
       var mOpen = localStorage.getItem(mKey) !== '0'; // default open
       var isCur = calMonth === nowMonthKey;
