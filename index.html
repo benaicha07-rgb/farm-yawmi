@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.91</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.92</div>
       </div>
     </div>
   </div>
@@ -8887,7 +8887,7 @@ function moveResource(id, dir){
   var arr = D.resources || [];
   var i = arr.findIndex(function(r){ return r.id === id; });
   if(i < 0) return;
-  var j = i + dir;
+  var j = i - dir; // inverted because list is displayed reversed
   if(j < 0 || j >= arr.length) return;
   var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
   save(); renderLibrary();
@@ -8898,12 +8898,6 @@ function getVideoEmbed(url){
   // YouTube
   var yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
   if(yt) return '<iframe width="100%" height="200" src="https://www.youtube.com/embed/'+yt[1]+'" frameborder="0" allowfullscreen style="border-radius:8px;"></iframe>';
-  // Facebook reel / video - limited embed
-  if(url.indexOf('facebook.com') !== -1 || url.indexOf('fb.watch') !== -1){
-    return '<div style="background:#f3f4f6;border-radius:8px;padding:12px;text-align:center;font-size:12px;color:#6b7280;">' +
-           'Facebook video/reel<br><a href="'+url+'" target="_blank" style="color:var(--green);">Open on Facebook</a><br>' +
-           '<span style="font-size:11px;">(Direct embed is limited by Facebook)</span></div>';
-  }
   return '';
 }
 
