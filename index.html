@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.92</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.93</div>
       </div>
     </div>
   </div>
@@ -4821,32 +4821,82 @@ function logIrrigation(){
   persist();
 }
 function deleteIrrig(id){D.irrigation=D.irrigation.filter(r=>r.id!==id);persist();}
+function getSeasonYear(dateStr){
+  if(!dateStr) return 0;
+  var d = new Date(dateStr);
+  var y = d.getFullYear();
+  var m = d.getMonth(); // 0-11
+  return m >= 10 ? y + 1 : y; // Nov-Dec belong to next season year
+}
+
 function renderIrrigLog(){
   const body=document.getElementById('irrig-body');
   if(!D.irrigation.length){body.innerHTML='<tr><td colspan="6" class="empty">No sessions logged yet · لا توجد جلسات مسجلة</td></tr>';return;}
   var sorted=[...D.irrigation].sort((a,b)=>new Date(b.date)-new Date(a.date));
-  // Group by month
-  var months={};
-  var monthLabels=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  // Group by season
+  var seasons = {};
   sorted.forEach(function(r){
-    var mk=r.date?r.date.slice(0,7):'zz';
-    if(!months[mk])months[mk]=[];
-    months[mk].push(r);
+    var sy = getSeasonYear(r.date);
+    if(!seasons[sy]) seasons[sy] = [];
+    seasons[sy].push(r);
   });
+  var monthLabels=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var html='';
-  Object.keys(months).sort().reverse().forEach(function(mk){
-    var rows=months[mk];
-    var d=new Date(mk+'-01');
-    var label=monthLabels[d.getMonth()]+' '+d.getFullYear();
-    html+='<tr><td colspan="6" style="background:var(--surface2);font-size:12px;font-weight:700;color:var(--text2);padding:8px 14px;letter-spacing:.3px;">'+label+' · ('+rows.length+' session'+(rows.length>1?'s':'')+')</td></tr>';
+  Object.keys(seasons).sort().reverse().forEach(function(sy){
+    var rows = seasons[sy];
+    var sKey = 'irr_s_'+sy;
+    var sOpen = localStorage.getItem(sKey) !== '0';
+    html += '<tr><td colspan="6" style="background:#f0fdf4;padding:10px 14px;font-weight:700;cursor:pointer;" onclick="toggleIrrSeason(\''+sKey+'\')">';
+    html += '<span id="irr-arrow-'+sy+'">'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy+' ('+rows.length+' sessions)';
+    html += '</td></tr>';
+    html += '<tr id="irr-body-'+sy+'" style="display:'+(sOpen?'table-row':'none')+'"><td colspan="6" style="padding:0;">';
+    html += '<table style="width:100%;border-collapse:collapse;">';
+    // Group by month within season (Nov-Oct order)
+    var byMonth = {};
     rows.forEach(function(r){
-      html+='<tr><td>'+r.date+'</td><td>'+r.block+'</td><td>'+(r.method||'—')+'</td><td>'+(r.duration?r.duration+' min':'—')+'</td>'
-        +'<td style="color:var(--text2)">'+(r.notes||'—')+'</td>'
-        +'<td style="display:flex;gap:4px"><button class="btn btn-sm" onclick="editIrrig('+r.id+')" title="Edit">✏️</button>'
-        +'<button class="btn btn-sm" style="color:var(--red)" onclick="deleteIrrig('+r.id+')" title="Delete">×</button></td></tr>';
+      var mk = r.date ? r.date.slice(0,7) : 'zz';
+      if(!byMonth[mk]) byMonth[mk] = [];
+      byMonth[mk].push(r);
     });
+    var syNum = parseInt(sy);
+    var seasonMonths = [
+      (syNum-1)+'-11', (syNum-1)+'-12',
+      syNum+'-01', syNum+'-02', syNum+'-03', syNum+'-04',
+      syNum+'-05', syNum+'-06', syNum+'-07', syNum+'-08',
+      syNum+'-09', syNum+'-10'
+    ];
+    seasonMonths.forEach(function(mk){
+      if(!byMonth[mk]) return;
+      var mRows = byMonth[mk];
+      var d = new Date(mk+'-15');
+      var label = monthLabels[d.getMonth()]+' '+d.getFullYear();
+      html += '<tr><td colspan="6" style="background:var(--surface2);font-size:12px;font-weight:600;padding:6px 14px;">'+label+' · ('+mRows.length+')</td></tr>';
+      mRows.forEach(function(r){
+        html += '<tr style="border-bottom:1px solid var(--border);">';
+        html += '<td style="padding:8px 10px;">'+r.date+'</td>';
+        html += '<td style="padding:8px 10px;">'+r.block+'</td>';
+        html += '<td style="padding:8px 10px;">'+(r.method||'—')+'</td>';
+        html += '<td style="padding:8px 10px;">'+(r.duration?r.duration+' min':'—')+'</td>';
+        html += '<td style="padding:8px 10px;color:var(--text2);">'+(r.notes||'—')+'</td>';
+        html += '<td style="padding:8px 10px;"><button class="btn btn-sm" onclick="editIrrig('+r.id+')">✏️</button> ';
+        html += '<button class="btn btn-sm" style="color:var(--red)" onclick="deleteIrrig('+r.id+')">×</button></td>';
+        html += '</tr>';
+      });
+    });
+    html += '</table></td></tr>';
   });
-  body.innerHTML=html;
+  body.innerHTML = html;
+}
+
+function toggleIrrSeason(key){
+  var sy = key.replace('irr_s_','');
+  var b = document.getElementById('irr-body-'+sy);
+  var a = document.getElementById('irr-arrow-'+sy);
+  if(!b) return;
+  var open = b.style.display !== 'none';
+  b.style.display = open ? 'none' : 'table-row';
+  if(a) a.textContent = open ? '▶' : '▼';
+  localStorage.setItem(key, open ? '0' : '1');
 }
 
 // === HARVEST ===
