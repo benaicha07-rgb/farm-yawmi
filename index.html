@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.99</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.00</div>
       </div>
     </div>
   </div>
@@ -4843,7 +4843,7 @@ function renderIrrigLog(){
   });
   var monthLabels=['January','February','March','April','May','June','July','August','September','October','November','December'];
   var html='';
-  Object.keys(seasons).sort(function(a,b){return a-b;}).forEach(function(sy){
+  Object.keys(seasons).sort(function(a,b){return b-a;}).forEach(function(sy){
     var rows = seasons[sy];
     var sKey = 'irr_s_'+sy;
     var sOpen = localStorage.getItem(sKey) === '1';
@@ -5040,16 +5040,20 @@ function renderHarvest(){
     html += '</td></tr>';
     if(!sOpen) return;
 
-    // Summary cards inside finished seasons
-    if(!isCur){
-      html += '<tr><td colspan="10" style="padding:10px 14px;background:#fafafa;">';
-      html += '<div style="display:flex;gap:10px;flex-wrap:wrap;">';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumKg.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Total yield</div></div>';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumS.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🌞 Summer</div></div>';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🍂 Autumn</div></div>';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumGA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Grade A</div></div>';
-      html += '</div></td></tr>';
-    }
+    // Summary + profitability for this season
+    var priceS = parseFloat((document.getElementById('pr-price-summer')||{}).value) || 220;
+    var priceA = parseFloat((document.getElementById('pr-price-autumn')||{}).value) || 310;
+    var costVal = function(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); };
+    var sCosts = (D.costs||[]).filter(function(c){ return isInSeason(c.date, sy); }).reduce(function(s,c){ return s + costVal(c); }, 0);
+    var sPL = (sumS * priceS) + (sumA * priceA) - sCosts;
+    html += '<tr><td colspan="10" style="padding:10px 14px;background:#fafafa;">';
+    html += '<div style="display:flex;gap:10px;flex-wrap:wrap;">';
+    html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumKg.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Total yield</div></div>';
+    html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumS.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🌞 Summer</div></div>';
+    html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🍂 Autumn</div></div>';
+    html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sCosts.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">Costs</div></div>';
+    html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:120px;"><div style="font-size:16px;font-weight:700;color:'+(sPL>=0?'#16a34a':'#ef4444')+';">'+(sPL>=0?'+':'')+sPL.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">P&L</div></div>';
+    html += '</div></td></tr>';
 
     rows.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(function(h){
       html += '<tr style="border-bottom:1px solid #f3f4f6;">';
