@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.09</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.10</div>
       </div>
     </div>
   </div>
@@ -5087,8 +5087,14 @@ function renderHarvest(){
     });
     html += '</tbody></table>';
   });
-  body.innerHTML = html;
+  // Keep profit card safe before rebuild
   var holder = document.getElementById('profit-card-holder');
+  if(holder && holder.parentElement && holder.parentElement.id !== 'page-harvest'){
+    document.getElementById('page-harvest').appendChild(holder);
+    holder.style.display = 'none';
+  }
+  body.innerHTML = html;
+  holder = document.getElementById('profit-card-holder');
   var openSy = Object.keys(seasons).sort(function(a,b){return b-a;}).find(function(sy){ return localStorage.getItem('hv_s_'+sy)==='1'; });
   if(openSy){
     var slot = document.getElementById('profit-slot-'+openSy);
