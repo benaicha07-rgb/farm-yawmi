@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.00</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.02</div>
       </div>
     </div>
   </div>
@@ -1239,7 +1239,8 @@ function loadLeafletIfNeeded(cb){
   </div>
   <div class="tbl-wrap">
     <table class="tbl"><thead><tr><th>Date</th><th>Category</th><th>Species</th><th>Block</th><th>Variety</th><th>Total kg</th><th>Grade A</th><th>Grade B</th><th>Rejected</th><th></th></tr></thead>
-    <tbody id="harvest-body"><tr><td colspan="10" class="empty">No harvest recorded yet</td></tr></tbody></table>
+    <tbody id="harvest-body"></tbody></table>
+    <div id="harvest-seasons" style="margin-top:10px;"></div>
   </div>
 </div>
 
@@ -4843,55 +4844,53 @@ function renderIrrigLog(){
   });
   var monthLabels=['January','February','March','April','May','June','July','August','September','October','November','December'];
   var html='';
+  var html = '';
   Object.keys(seasons).sort(function(a,b){return b-a;}).forEach(function(sy){
     var rows = seasons[sy];
-    var sKey = 'irr_s_'+sy;
+    var sKey = 'hv_s_'+sy;
     var sOpen = localStorage.getItem(sKey) === '1';
+    var isCur = parseInt(sy) === curSy;
     var range = 'Nov '+(parseInt(sy)-1)+' – Oct '+sy;
-    var now = new Date();
-    var curSy = getSeasonYear(now.toISOString().slice(0,10));
-    var isCur = (parseInt(sy) === curSy);
-    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;font-weight:600;">Current</span>' : '';
-    html += '<tr style="background:'+(isCur?'#fff7ed':'#f0fdf4')+';"><td colspan="6" style="padding:12px 14px;font-weight:700;cursor:pointer;" onclick="toggleIrrSeason(\''+sKey+'\')">';
-    html += '<span id="irr-arrow-'+sy+'">'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy+badge;
-    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;">'+range+' · '+rows.length+' sessions</div>';
-    html += '</td></tr>';
-    if(!sOpen) return;
-    var byMonth = {};
-    rows.forEach(function(r){
-      var mk = r.date ? r.date.slice(0,7) : 'zz';
-      if(!byMonth[mk]) byMonth[mk] = [];
-      byMonth[mk].push(r);
-    });
-    var syNum = parseInt(sy);
-    var seasonMonths = [
-      (syNum-1)+'-11', (syNum-1)+'-12',
-      syNum+'-01', syNum+'-02', syNum+'-03', syNum+'-04',
-      syNum+'-05', syNum+'-06', syNum+'-07', syNum+'-08',
-      syNum+'-09', syNum+'-10'
-    ];
-    seasonMonths.forEach(function(mk){
-      if(!byMonth[mk]) return;
-      var mRows = byMonth[mk];
-      var d = new Date(mk+'-15');
-      var label = monthLabels[d.getMonth()]+' '+d.getFullYear();
-      var mKey = 'irr_m_'+mk;
-      var mOpen = localStorage.getItem(mKey) === '1';
-      html += '<tr><td colspan="6" style="background:#f8fafc;font-size:13px;font-weight:600;padding:8px 14px 8px 28px;color:#374151;cursor:pointer;" onclick="toggleIrrMonth(\''+mKey+'\')">';
-      html += '<span id="irr-marrow-'+mk.replace('-','')+'">'+(mOpen?'▼':'▶')+'</span> '+label+' · ('+mRows.length+')</td></tr>';
-      if(!mOpen) return;
-      mRows.forEach(function(r){
+    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
+    var bg = isCur ? '#fff7ed' : '#f0fdf4';
+    var border = isCur ? '#fdba74' : '#bbf7d0';
+    var sumKg = rows.reduce((s,h)=>s+parseFloat(h.kg||0),0);
+    var sumS = rows.filter(h=>h.category==='summer').reduce((s,h)=>s+parseFloat(h.kg||0),0);
+    var sumA = rows.filter(h=>h.category==='autumn').reduce((s,h)=>s+parseFloat(h.kg||0),0);
+
+    html += '<div style="border:1px solid '+border+';border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">';
+    html += '<div onclick="toggleHvSeason(\''+sKey+'\')" style="background:'+bg+';padding:14px;cursor:pointer;font-weight:700;font-size:15px;">';
+    html += '<span style="margin-right:8px;">'+(sOpen?'▼':'▶')+'</span> Season '+sy+badge;
+    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">'+range+' · '+sumKg.toLocaleString()+' kg · '+rows.length+' entries</div>';
+    html += '</div>';
+    if(sOpen){
+      var priceS = parseFloat((document.getElementById('pr-price-summer')||{}).value) || 220;
+      var priceA = parseFloat((document.getElementById('pr-price-autumn')||{}).value) || 310;
+      var costVal = function(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); };
+      var sCosts = (D.costs||[]).filter(function(c){ return isInSeason(c.date, sy); }).reduce(function(s,c){ return s + costVal(c); }, 0);
+      var sPL = (sumS * priceS) + (sumA * priceA) - sCosts;
+      html += '<div style="padding:12px 14px;background:#fafafa;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;">';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sumKg.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Total</div></div>';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sumS.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🌞 Summer</div></div>';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sumA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🍂 Autumn</div></div>';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sCosts.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">Costs</div></div>';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;color:'+(sPL>=0?'#16a34a':'#ef4444')+';">'+(sPL>=0?'+':'')+Math.round(sPL).toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">P&L</div></div>';
+      html += '</div>';
+      html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+      rows.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(function(h){
         html += '<tr style="border-bottom:1px solid #f3f4f6;">';
-        html += '<td style="padding:8px 10px 8px 40px;">'+r.date+'</td>';
-        html += '<td style="padding:8px 10px;">'+r.block+'</td>';
-        html += '<td style="padding:8px 10px;">'+(r.method||'—')+'</td>';
-        html += '<td style="padding:8px 10px;">'+(r.duration?r.duration+' min':'—')+'</td>';
-        html += '<td style="padding:8px 10px;color:#6b7280;">'+(r.notes||'—')+'</td>';
-        html += '<td style="padding:8px 10px;"><button class="btn btn-sm" onclick="editIrrig('+r.id+')">✏️</button> ';
-        html += '<button class="btn btn-sm" style="color:#ef4444" onclick="deleteIrrig('+r.id+')">×</button></td>';
+        html += '<td style="padding:8px 10px;">'+(h.date||'—')+'</td>';
+        html += '<td>'+catBadge(h.category)+'</td>';
+        html += '<td>'+(h.species||'—')+'</td>';
+        html += '<td>'+(h.block||'—')+'</td>';
+        html += '<td>'+(h.variety||'—')+'</td>';
+        html += '<td><strong>'+parseFloat(h.kg||0).toLocaleString()+'</strong></td>';
+        html += '<td><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></td>';
         html += '</tr>';
       });
-    });
+      html += '</table>';
+    }
+    html += '</div>';
   });
   body.innerHTML = html;
 }
@@ -4996,7 +4995,7 @@ function renderHarvest(){
   var hg = document.getElementById('h-grade-a'); if(hg) hg.textContent = gradeA.toLocaleString()+' kg';
   var havg = document.getElementById('h-avg'); if(havg) havg.textContent = appleClassified ? (appleClassified/254).toFixed(1)+' kg' : '—';
 
-  const body = document.getElementById('harvest-body');
+  const body = document.getElementById('harvest-seasons');
   if(!body) return;
   var filter = window._harvestFilter || 'all';
   var list = (D.harvest||[]).filter(function(h){
@@ -5034,9 +5033,9 @@ function renderHarvest(){
     var sumA = rows.filter(h=>h.category==='autumn').reduce((s,h)=>s+parseFloat(h.kg||0),0);
     var sumGA = rows.reduce((s,h)=>s+parseFloat(h.gradeA||0),0);
 
-    html += '<tr style="background:'+bg+';"><td colspan="10" style="padding:12px 14px;font-weight:700;cursor:pointer;" onclick="toggleHvSeason(\''+sKey+'\')">';
-    html += '<span>'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy+badge;
-    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;">'+range+' · '+sumKg.toLocaleString()+' kg</div>';
+    html += '<tr style="background:'+bg+';"><td colspan="10" style="padding:14px;font-weight:700;cursor:pointer;font-size:15px;" onclick="toggleHvSeason(\''+sKey+'\')">';
+    html += '<span style="margin-right:8px;">'+(sOpen?'▼':'▶')+'</span> Season '+sy+badge;
+    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">'+range+' · '+sumKg.toLocaleString()+' kg · '+rows.length+' entries</div>';
     html += '</td></tr>';
     if(!sOpen) return;
 
