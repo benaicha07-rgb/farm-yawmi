@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.06</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.07</div>
       </div>
     </div>
   </div>
@@ -4882,19 +4882,28 @@ function renderIrrigLog(){
       html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sCosts.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">Costs</div></div>';
       html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;color:'+(sPL>=0?'#16a34a':'#ef4444')+';">'+(sPL>=0?'+':'')+Math.round(sPL).toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">P&L</div></div>';
       html += '</div>';
-      html += '<div style="font-size:13px;">';
+      html += '<div style="overflow-x:auto;">';
+      html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+      html += '<thead><tr style="background:#f8fafc;text-align:left;">';
+      html += '<th style="padding:8px 10px;">Date</th><th style="padding:8px 10px;">Category</th><th style="padding:8px 10px;">Species</th>';
+      html += '<th style="padding:8px 10px;">Block</th><th style="padding:8px 10px;">Variety</th><th style="padding:8px 10px;">Total kg</th>';
+      html += '<th style="padding:8px 10px;">Grade A</th><th style="padding:8px 10px;">Grade B</th><th style="padding:8px 10px;">Rejected</th><th></th>';
+      html += '</tr></thead><tbody>';
       rows.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(function(h){
-        html += '<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap;">';
-        html += '<span style="min-width:90px;">'+(h.date||'—')+'</span>';
-        html += '<span>'+catBadge(h.category)+'</span>';
-        html += '<span>'+(h.species||'—')+'</span>';
-        html += '<span style="color:#6b7280;">'+(h.block||'—')+'</span>';
-        html += '<span>'+(h.variety||'—')+'</span>';
-        html += '<strong>'+parseFloat(h.kg||0).toLocaleString()+' kg</strong>';
-        html += '<span style="margin-left:auto;"><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></span>';
-        html += '</div>';
+        html += '<tr style="border-bottom:1px solid #f3f4f6;">';
+        html += '<td style="padding:8px 10px;">'+(h.date||'—')+'</td>';
+        html += '<td style="padding:8px 10px;">'+catBadge(h.category)+'</td>';
+        html += '<td style="padding:8px 10px;">'+(h.species||'—')+'</td>';
+        html += '<td style="padding:8px 10px;">'+(h.block||'—')+'</td>';
+        html += '<td style="padding:8px 10px;">'+(h.variety||'—')+'</td>';
+        html += '<td style="padding:8px 10px;"><strong>'+parseFloat(h.kg||0).toLocaleString()+'</strong></td>';
+        html += '<td style="padding:8px 10px;color:#16a34a;">'+parseFloat(h.gradeA||0).toLocaleString()+'</td>';
+        html += '<td style="padding:8px 10px;color:#d97706;">'+parseFloat(h.gradeB||0).toLocaleString()+'</td>';
+        html += '<td style="padding:8px 10px;color:#ef4444;">'+parseFloat(h.rejected||0).toLocaleString()+'</td>';
+        html += '<td style="padding:8px 10px;"><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></td>';
+        html += '</tr>';
       });
-      html += '</div>';
+      html += '</tbody></table></div>';
     }
     html += '</div>';
   });
