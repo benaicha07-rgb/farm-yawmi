@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.93</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.94</div>
       </div>
     </div>
   </div>
@@ -4831,27 +4831,28 @@ function getSeasonYear(dateStr){
 
 function renderIrrigLog(){
   const body=document.getElementById('irrig-body');
+  if(!body) return;
   if(!D.irrigation.length){body.innerHTML='<tr><td colspan="6" class="empty">No sessions logged yet · لا توجد جلسات مسجلة</td></tr>';return;}
   var sorted=[...D.irrigation].sort((a,b)=>new Date(b.date)-new Date(a.date));
-  // Group by season
   var seasons = {};
   sorted.forEach(function(r){
     var sy = getSeasonYear(r.date);
+    if(!sy) return;
     if(!seasons[sy]) seasons[sy] = [];
     seasons[sy].push(r);
   });
-  var monthLabels=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var monthLabels=['January','February','March','April','May','June','July','August','September','October','November','December'];
   var html='';
-  Object.keys(seasons).sort().reverse().forEach(function(sy){
+  Object.keys(seasons).sort(function(a,b){return b-a;}).forEach(function(sy){
     var rows = seasons[sy];
     var sKey = 'irr_s_'+sy;
     var sOpen = localStorage.getItem(sKey) !== '0';
-    html += '<tr><td colspan="6" style="background:#f0fdf4;padding:10px 14px;font-weight:700;cursor:pointer;" onclick="toggleIrrSeason(\''+sKey+'\')">';
-    html += '<span id="irr-arrow-'+sy+'">'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy+' ('+rows.length+' sessions)';
+    var range = 'Nov '+(parseInt(sy)-1)+' – Oct '+sy;
+    html += '<tr style="background:#f0fdf4;"><td colspan="6" style="padding:12px 14px;font-weight:700;cursor:pointer;" onclick="toggleIrrSeason(\''+sKey+'\')">';
+    html += '<span id="irr-arrow-'+sy+'">'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy;
+    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;">'+range+' · '+rows.length+' sessions</div>';
     html += '</td></tr>';
-    html += '<tr id="irr-body-'+sy+'" style="display:'+(sOpen?'table-row':'none')+'"><td colspan="6" style="padding:0;">';
-    html += '<table style="width:100%;border-collapse:collapse;">';
-    // Group by month within season (Nov-Oct order)
+    if(!sOpen) return;
     var byMonth = {};
     rows.forEach(function(r){
       var mk = r.date ? r.date.slice(0,7) : 'zz';
@@ -4870,20 +4871,19 @@ function renderIrrigLog(){
       var mRows = byMonth[mk];
       var d = new Date(mk+'-15');
       var label = monthLabels[d.getMonth()]+' '+d.getFullYear();
-      html += '<tr><td colspan="6" style="background:var(--surface2);font-size:12px;font-weight:600;padding:6px 14px;">'+label+' · ('+mRows.length+')</td></tr>';
+      html += '<tr><td colspan="6" style="background:#f8fafc;font-size:13px;font-weight:600;padding:8px 14px 8px 28px;color:#374151;">▶ '+label+' · ('+mRows.length+')</td></tr>';
       mRows.forEach(function(r){
-        html += '<tr style="border-bottom:1px solid var(--border);">';
-        html += '<td style="padding:8px 10px;">'+r.date+'</td>';
+        html += '<tr style="border-bottom:1px solid #f3f4f6;">';
+        html += '<td style="padding:8px 10px 8px 40px;">'+r.date+'</td>';
         html += '<td style="padding:8px 10px;">'+r.block+'</td>';
         html += '<td style="padding:8px 10px;">'+(r.method||'—')+'</td>';
         html += '<td style="padding:8px 10px;">'+(r.duration?r.duration+' min':'—')+'</td>';
-        html += '<td style="padding:8px 10px;color:var(--text2);">'+(r.notes||'—')+'</td>';
+        html += '<td style="padding:8px 10px;color:#6b7280;">'+(r.notes||'—')+'</td>';
         html += '<td style="padding:8px 10px;"><button class="btn btn-sm" onclick="editIrrig('+r.id+')">✏️</button> ';
-        html += '<button class="btn btn-sm" style="color:var(--red)" onclick="deleteIrrig('+r.id+')">×</button></td>';
+        html += '<button class="btn btn-sm" style="color:#ef4444" onclick="deleteIrrig('+r.id+')">×</button></td>';
         html += '</tr>';
       });
     });
-    html += '</table></td></tr>';
   });
   body.innerHTML = html;
 }
