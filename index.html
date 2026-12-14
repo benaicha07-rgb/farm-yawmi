@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.05</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.06</div>
       </div>
     </div>
   </div>
@@ -4852,7 +4852,7 @@ function renderIrrigLog(){
   Object.keys(seasons).sort(function(a,b){return b-a;}).forEach(function(sy){
     var rows = seasons[sy];
     var sKey = 'hv_s_'+sy;
-    var sOpen = localStorage.getItem(sKey) === '1';
+    var sOpen = localStorage.getItem(sKey) === '1' || (localStorage.getItem(sKey)===null && parseInt(sy)===curSy);
     var isCur = parseInt(sy) === curSy;
     var range = 'Nov '+(parseInt(sy)-1)+' – Oct '+sy;
     var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
@@ -4882,19 +4882,19 @@ function renderIrrigLog(){
       html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sCosts.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">Costs</div></div>';
       html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;color:'+(sPL>=0?'#16a34a':'#ef4444')+';">'+(sPL>=0?'+':'')+Math.round(sPL).toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">P&L</div></div>';
       html += '</div>';
-      html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+      html += '<div style="font-size:13px;">';
       rows.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(function(h){
-        html += '<tr style="border-bottom:1px solid #f3f4f6;">';
-        html += '<td style="padding:8px 10px;">'+(h.date||'—')+'</td>';
-        html += '<td>'+catBadge(h.category)+'</td>';
-        html += '<td>'+(h.species||'—')+'</td>';
-        html += '<td>'+(h.block||'—')+'</td>';
-        html += '<td>'+(h.variety||'—')+'</td>';
-        html += '<td><strong>'+parseFloat(h.kg||0).toLocaleString()+'</strong></td>';
-        html += '<td><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></td>';
-        html += '</tr>';
+        html += '<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap;">';
+        html += '<span style="min-width:90px;">'+(h.date||'—')+'</span>';
+        html += '<span>'+catBadge(h.category)+'</span>';
+        html += '<span>'+(h.species||'—')+'</span>';
+        html += '<span style="color:#6b7280;">'+(h.block||'—')+'</span>';
+        html += '<span>'+(h.variety||'—')+'</span>';
+        html += '<strong>'+parseFloat(h.kg||0).toLocaleString()+' kg</strong>';
+        html += '<span style="margin-left:auto;"><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></span>';
+        html += '</div>';
       });
-      html += '</table>';
+      html += '</div>';
     }
     html += '</div>';
   });
@@ -5082,7 +5082,7 @@ function renderHarvest(){
   if(openSy){
     var slot = document.getElementById('profit-slot-'+openSy);
     if(holder && slot){ slot.appendChild(holder); holder.style.display='block'; }
-  }
+  } else if(holder){ holder.style.display='none'; }
 }
 
 function toggleHvSeason(key){
