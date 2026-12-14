@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.11</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.12</div>
       </div>
     </div>
   </div>
@@ -1227,12 +1227,15 @@ function loadLeafletIfNeeded(cb){
     </div>
   </div>
   </div>
-<div class="kpi-strip" style="margin-bottom:14px">
+<div style="font-size:13px;font-weight:700;color:var(--text2);margin:8px 0 6px;">Current season summary · ملخص الموسم الحالي</div>
+  <div class="kpi-strip" style="margin-bottom:14px">
     <div class="kpi"><div class="kpi-val" id="h-total">0 kg</div><div class="kpi-label">Total yield · الإجمالي</div></div>
     <div class="kpi"><div class="kpi-val" id="h-summer">0 kg</div><div class="kpi-label">🌞 Summer Apple</div></div>
     <div class="kpi"><div class="kpi-val" id="h-autumn">0 kg</div><div class="kpi-label">🍂 Autumn Apple</div></div>
     <div class="kpi"><div class="kpi-val" id="h-grade-a">0 kg</div><div class="kpi-label">Grade A · الدرجة أ</div></div>
     <div class="kpi"><div class="kpi-val" id="h-avg">—</div><div class="kpi-label">Avg/tree · متوسط/شجرة</div></div>
+    <div class="kpi"><div class="kpi-val" id="h-costs">0 DZD</div><div class="kpi-label">Costs · التكاليف</div></div>
+    <div class="kpi"><div class="kpi-val" id="h-pl">0 DZD</div><div class="kpi-label">P&L · الربح/الخسارة</div></div>
   </div>
   <div style="display:flex;gap:8px;align-items:center;margin:12px 0 8px;flex-wrap:wrap;">
     <span style="font-size:13px;color:var(--text2);font-weight:600;">Filter:</span>
@@ -5009,6 +5012,13 @@ function renderHarvest(){
   var ha = document.getElementById('h-autumn'); if(ha) ha.textContent = autumn.toLocaleString()+' kg';
   var hg = document.getElementById('h-grade-a'); if(hg) hg.textContent = gradeA.toLocaleString()+' kg';
   var havg = document.getElementById('h-avg'); if(havg) havg.textContent = appleClassified ? (appleClassified/254).toFixed(1)+' kg' : '—';
+  var priceS = parseFloat((document.getElementById('pr-price-summer')||{}).value) || 220;
+  var priceA = parseFloat((document.getElementById('pr-price-autumn')||{}).value) || 310;
+  var costVal = function(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); };
+  var curCosts = (D.costs||[]).filter(function(c){ return isInSeason(c.date, curSy); }).reduce(function(s,c){ return s + costVal(c); }, 0);
+  var curPL = (summer * priceS) + (autumn * priceA) - curCosts;
+  var hc = document.getElementById('h-costs'); if(hc) hc.textContent = curCosts.toLocaleString()+' DZD';
+  var hp = document.getElementById('h-pl'); if(hp){ hp.textContent = (curPL>=0?'+':'')+Math.round(curPL).toLocaleString()+' DZD'; hp.style.color = curPL>=0?'#16a34a':'#ef4444'; }
 
   const body = document.getElementById('harvest-seasons');
   if(!body) return;
