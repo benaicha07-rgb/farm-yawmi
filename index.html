@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.95</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.97</div>
       </div>
     </div>
   </div>
@@ -4832,7 +4832,7 @@ function getSeasonYear(dateStr){
 function renderIrrigLog(){
   const body=document.getElementById('irrig-body');
   if(!body) return;
-  if(!D.irrigation.length){body.innerHTML='<tr><td colspan="6" class="empty">No sessions logged yet · لا توجد جلسات مسجلة</td></tr>';return;}
+  if(!D.irrigation.length){body.innerHTML='<tr><td colspan="6" class="empty">No sessions logged yet</td></tr>';return;}
   var sorted=[...D.irrigation].sort((a,b)=>new Date(b.date)-new Date(a.date));
   var seasons = {};
   sorted.forEach(function(r){
@@ -4843,10 +4843,10 @@ function renderIrrigLog(){
   });
   var monthLabels=['January','February','March','April','May','June','July','August','September','October','November','December'];
   var html='';
-  Object.keys(seasons).sort(function(a,b){return b-a;}).forEach(function(sy){
+  Object.keys(seasons).sort(function(a,b){return a-b;}).forEach(function(sy){
     var rows = seasons[sy];
     var sKey = 'irr_s_'+sy;
-    var sOpen = localStorage.getItem(sKey) !== '0';
+    var sOpen = localStorage.getItem(sKey) === '1';
     var range = 'Nov '+(parseInt(sy)-1)+' – Oct '+sy;
     html += '<tr style="background:#f0fdf4;"><td colspan="6" style="padding:12px 14px;font-weight:700;cursor:pointer;" onclick="toggleIrrSeason(\''+sKey+'\')">';
     html += '<span id="irr-arrow-'+sy+'">'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy;
@@ -4871,7 +4871,11 @@ function renderIrrigLog(){
       var mRows = byMonth[mk];
       var d = new Date(mk+'-15');
       var label = monthLabels[d.getMonth()]+' '+d.getFullYear();
-      html += '<tr><td colspan="6" style="background:#f8fafc;font-size:13px;font-weight:600;padding:8px 14px 8px 28px;color:#374151;">▶ '+label+' · ('+mRows.length+')</td></tr>';
+      var mKey = 'irr_m_'+mk;
+      var mOpen = localStorage.getItem(mKey) === '1';
+      html += '<tr><td colspan="6" style="background:#f8fafc;font-size:13px;font-weight:600;padding:8px 14px 8px 28px;color:#374151;cursor:pointer;" onclick="toggleIrrMonth(\''+mKey+'\')">';
+      html += '<span id="irr-marrow-'+mk.replace('-','')+'">'+(mOpen?'▼':'▶')+'</span> '+label+' · ('+mRows.length+')</td></tr>';
+      if(!mOpen) return;
       mRows.forEach(function(r){
         html += '<tr style="border-bottom:1px solid #f3f4f6;">';
         html += '<td style="padding:8px 10px 8px 40px;">'+r.date+'</td>';
@@ -4888,16 +4892,17 @@ function renderIrrigLog(){
   body.innerHTML = html;
 }
 
+function toggleIrrMonth(key){
+  var open = localStorage.getItem(key) === '1';
+  localStorage.setItem(key, open ? '0' : '1');
+  renderIrrigLog();
+}
+
 setTimeout(function(){ if(document.getElementById("irrig-body")) renderIrrigLog(); }, 400);
 function toggleIrrSeason(key){
-  var sy = key.replace('irr_s_','');
-  var b = document.getElementById('irr-body-'+sy);
-  var a = document.getElementById('irr-arrow-'+sy);
-  if(!b) return;
-  var open = b.style.display !== 'none';
-  b.style.display = open ? 'none' : 'table-row';
-  if(a) a.textContent = open ? '▶' : '▼';
+  var open = localStorage.getItem(key) === '1';
   localStorage.setItem(key, open ? '0' : '1');
+  renderIrrigLog();
 }
 
 // === HARVEST ===
