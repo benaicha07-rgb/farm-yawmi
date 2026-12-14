@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.10</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.11</div>
       </div>
     </div>
   </div>
@@ -5099,6 +5099,11 @@ function renderHarvest(){
   if(openSy){
     var slot = document.getElementById('profit-slot-'+openSy);
     if(holder && slot){ slot.appendChild(holder); holder.style.display='block'; }
+    var yearEl = document.getElementById('pr-year');
+    if(yearEl && yearEl.value !== String(openSy)){
+      yearEl.value = String(openSy);
+      if(typeof renderProfitCard === 'function') renderProfitCard();
+    }
   } else if(holder){ holder.style.display='none'; }
 }
 
