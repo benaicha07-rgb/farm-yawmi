@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.04</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.05</div>
       </div>
     </div>
   </div>
@@ -3547,12 +3547,6 @@ function renderTasks(){
       [...done].sort(function(a,b){return (b.date||'0').localeCompare(a.date||'0');}).forEach(function(t){ html += taskRow(t); });
     }
     body.innerHTML = html;
-  // Move profit card into the open current or first season
-  var holder = document.getElementById('profit-card-holder');
-  var openSy = Object.keys(seasons).sort(function(a,b){return b-a;}).find(function(sy){ return localStorage.getItem('hv_s_'+sy)==='1'; });
-  if(!openSy) openSy = Object.keys(seasons).sort(function(a,b){return b-a;})[0];
-  var slot = document.getElementById('profit-slot-'+openSy);
-  if(holder && slot){ slot.appendChild(holder); holder.style.display='block'; }
     return;
   }
 
@@ -5083,6 +5077,12 @@ function renderHarvest(){
     });
   });
   body.innerHTML = html;
+  var holder = document.getElementById('profit-card-holder');
+  var openSy = Object.keys(seasons).sort(function(a,b){return b-a;}).find(function(sy){ return localStorage.getItem('hv_s_'+sy)==='1'; });
+  if(openSy){
+    var slot = document.getElementById('profit-slot-'+openSy);
+    if(holder && slot){ slot.appendChild(holder); holder.style.display='block'; }
+  }
 }
 
 function toggleHvSeason(key){
