@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.97</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.98</div>
       </div>
     </div>
   </div>
@@ -4848,8 +4848,12 @@ function renderIrrigLog(){
     var sKey = 'irr_s_'+sy;
     var sOpen = localStorage.getItem(sKey) === '1';
     var range = 'Nov '+(parseInt(sy)-1)+' – Oct '+sy;
-    html += '<tr style="background:#f0fdf4;"><td colspan="6" style="padding:12px 14px;font-weight:700;cursor:pointer;" onclick="toggleIrrSeason(\''+sKey+'\')">';
-    html += '<span id="irr-arrow-'+sy+'">'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy;
+    var now = new Date();
+    var curSy = getSeasonYear(now.toISOString().slice(0,10));
+    var isCur = (parseInt(sy) === curSy);
+    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;font-weight:600;">Current</span>' : '';
+    html += '<tr style="background:'+(isCur?'#fff7ed':'#f0fdf4')+';"><td colspan="6" style="padding:12px 14px;font-weight:700;cursor:pointer;" onclick="toggleIrrSeason(\''+sKey+'\')">';
+    html += '<span id="irr-arrow-'+sy+'">'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy+badge;
     html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;">'+range+' · '+rows.length+' sessions</div>';
     html += '</td></tr>';
     if(!sOpen) return;
