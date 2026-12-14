@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v6.98</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v6.99</div>
       </div>
     </div>
   </div>
@@ -4978,21 +4978,26 @@ function setHarvestFilter(f){
 }
 function deleteHarvest(id){D.harvest=D.harvest.filter(h=>h.id!==id);persist();}
 function renderHarvest(){
-  // Ensure old records have category
   (D.harvest||[]).forEach(function(h){ if(!h.category) h.category = 'unclassified'; });
 
-  const total = D.harvest.reduce((s,h)=>s+parseFloat(h.kg||0),0);
-  const summer = D.harvest.filter(h=>h.category==='summer').reduce((s,h)=>s+parseFloat(h.kg||0),0);
-  const autumn = D.harvest.filter(h=>h.category==='autumn').reduce((s,h)=>s+parseFloat(h.kg||0),0);
-  const gradeA = D.harvest.reduce((s,h)=>s+parseFloat(h.gradeA||0),0);
-  const appleClassified = summer + autumn;
-  document.getElementById('h-total').textContent = total.toLocaleString()+' kg';
+  var now = new Date();
+  var curSy = getSeasonYear(now.toISOString().slice(0,10));
+
+  // Top KPI cards = current season only
+  var curList = (D.harvest||[]).filter(function(h){ return getSeasonYear(h.date) === curSy; });
+  var total = curList.reduce((s,h)=>s+parseFloat(h.kg||0),0);
+  var summer = curList.filter(h=>h.category==='summer').reduce((s,h)=>s+parseFloat(h.kg||0),0);
+  var autumn = curList.filter(h=>h.category==='autumn').reduce((s,h)=>s+parseFloat(h.kg||0),0);
+  var gradeA = curList.reduce((s,h)=>s+parseFloat(h.gradeA||0),0);
+  var appleClassified = summer + autumn;
+  var ht = document.getElementById('h-total'); if(ht) ht.textContent = total.toLocaleString()+' kg';
   var hs = document.getElementById('h-summer'); if(hs) hs.textContent = summer.toLocaleString()+' kg';
   var ha = document.getElementById('h-autumn'); if(ha) ha.textContent = autumn.toLocaleString()+' kg';
-  document.getElementById('h-grade-a').textContent = gradeA.toLocaleString()+' kg';
-  document.getElementById('h-avg').textContent = appleClassified ? (appleClassified/254).toFixed(1)+' kg' : '—';
+  var hg = document.getElementById('h-grade-a'); if(hg) hg.textContent = gradeA.toLocaleString()+' kg';
+  var havg = document.getElementById('h-avg'); if(havg) havg.textContent = appleClassified ? (appleClassified/254).toFixed(1)+' kg' : '—';
 
   const body = document.getElementById('harvest-body');
+  if(!body) return;
   var filter = window._harvestFilter || 'all';
   var list = (D.harvest||[]).filter(function(h){
     if(filter==='all') return true;
@@ -5003,25 +5008,72 @@ function renderHarvest(){
   function catBadge(c){
     if(c==='summer') return '<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">🌞 Summer</span>';
     if(c==='autumn') return '<span style="background:#ffedd5;color:#9a3412;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">🍂 Autumn</span>';
-    return '<span style="background:var(--surface3);color:var(--text3);padding:2px 8px;border-radius:999px;font-size:11px;">Unclassified</span>';
+    return '<span style="background:#f3f4f6;color:#6b7280;padding:2px 8px;border-radius:999px;font-size:11px;">Unclassified</span>';
   }
 
-  body.innerHTML = [...list].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(h=>`
-    <tr>
-      <td>${h.date||'—'}</td>
-      <td>${catBadge(h.category)}</td>
-      <td>${h.species||'—'}</td>
-      <td>${h.block||'—'}</td>
-      <td>${h.variety||'—'}</td>
-      <td><strong>${parseFloat(h.kg||0).toLocaleString()}</strong></td>
-      <td style="color:var(--green)">${parseFloat(h.gradeA||0).toLocaleString()}</td>
-      <td style="color:var(--amber)">${parseFloat(h.gradeB||0).toLocaleString()}</td>
-      <td style="color:var(--red)">${parseFloat(h.rejected||0).toLocaleString()}</td>
-      <td style="display:flex;gap:4px">
-        <button class="btn btn-sm" onclick="editHarvest(${h.id})" title="Edit">✏️</button>
-        <button class="btn btn-sm" style="color:var(--red)" onclick="deleteHarvest(${h.id})" title="Delete">×</button>
-      </td>
-    </tr>`).join('');
+  // Group by season
+  var seasons = {};
+  list.forEach(function(h){
+    var sy = getSeasonYear(h.date);
+    if(!sy) return;
+    if(!seasons[sy]) seasons[sy] = [];
+    seasons[sy].push(h);
+  });
+
+  var html = '';
+  Object.keys(seasons).sort(function(a,b){return a-b;}).forEach(function(sy){
+    var rows = seasons[sy];
+    var sKey = 'hv_s_'+sy;
+    var sOpen = localStorage.getItem(sKey) === '1';
+    var isCur = parseInt(sy) === curSy;
+    var range = 'Nov '+(parseInt(sy)-1)+' – Oct '+sy;
+    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
+    var bg = isCur ? '#fff7ed' : '#f0fdf4';
+    var sumKg = rows.reduce((s,h)=>s+parseFloat(h.kg||0),0);
+    var sumS = rows.filter(h=>h.category==='summer').reduce((s,h)=>s+parseFloat(h.kg||0),0);
+    var sumA = rows.filter(h=>h.category==='autumn').reduce((s,h)=>s+parseFloat(h.kg||0),0);
+    var sumGA = rows.reduce((s,h)=>s+parseFloat(h.gradeA||0),0);
+
+    html += '<tr style="background:'+bg+';"><td colspan="10" style="padding:12px 14px;font-weight:700;cursor:pointer;" onclick="toggleHvSeason(\''+sKey+'\')">';
+    html += '<span>'+(sOpen?'▼':'▶')+'</span> Season '+sy+' · موسم '+sy+badge;
+    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;">'+range+' · '+sumKg.toLocaleString()+' kg</div>';
+    html += '</td></tr>';
+    if(!sOpen) return;
+
+    // Summary cards inside finished seasons
+    if(!isCur){
+      html += '<tr><td colspan="10" style="padding:10px 14px;background:#fafafa;">';
+      html += '<div style="display:flex;gap:10px;flex-wrap:wrap;">';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumKg.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Total yield</div></div>';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumS.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🌞 Summer</div></div>';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🍂 Autumn</div></div>';
+      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumGA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Grade A</div></div>';
+      html += '</div></td></tr>';
+    }
+
+    rows.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(function(h){
+      html += '<tr style="border-bottom:1px solid #f3f4f6;">';
+      html += '<td style="padding:8px 10px;">'+(h.date||'—')+'</td>';
+      html += '<td>'+catBadge(h.category)+'</td>';
+      html += '<td>'+(h.species||'—')+'</td>';
+      html += '<td>'+(h.block||'—')+'</td>';
+      html += '<td>'+(h.variety||'—')+'</td>';
+      html += '<td><strong>'+parseFloat(h.kg||0).toLocaleString()+'</strong></td>';
+      html += '<td style="color:#16a34a">'+parseFloat(h.gradeA||0).toLocaleString()+'</td>';
+      html += '<td style="color:#d97706">'+parseFloat(h.gradeB||0).toLocaleString()+'</td>';
+      html += '<td style="color:#ef4444">'+parseFloat(h.rejected||0).toLocaleString()+'</td>';
+      html += '<td><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> ';
+      html += '<button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></td>';
+      html += '</tr>';
+    });
+  });
+  body.innerHTML = html;
+}
+
+function toggleHvSeason(key){
+  var open = localStorage.getItem(key) === '1';
+  localStorage.setItem(key, open ? '0' : '1');
+  renderHarvest();
 }
 
 // === COSTS ===
