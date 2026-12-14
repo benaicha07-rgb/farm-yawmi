@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.08</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.09</div>
       </div>
     </div>
   </div>
@@ -5054,6 +5054,7 @@ function renderHarvest(){
     html += '</div>';
     if(!sOpen) return;
 
+    html += '<div id="profit-slot-'+sy+'" style="margin-bottom:10px;"></div>';
     // Summary + profitability for this season
     var priceS = parseFloat((document.getElementById('pr-price-summer')||{}).value) || 220;
     var priceA = parseFloat((document.getElementById('pr-price-autumn')||{}).value) || 310;
