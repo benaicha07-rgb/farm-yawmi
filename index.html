@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.02</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.04</div>
       </div>
     </div>
   </div>
@@ -1134,8 +1134,46 @@ function loadLeafletIfNeeded(cb){
 
 <!-- ═══ HARVEST ═══ -->
 <div id="page-harvest" class="page">
+  <div class="form-card">
+    <div class="card-head"><h3>Log harvest · تسجيل الحصاد</h3></div>
+    <div class="form-grid">
+      <div class="fg"><label>Date</label><input type="date" id="hv-date"></div>
+      <div class="fg"><label>Species · النوع</label>
+        <select id="hv-species" onchange="suggestHarvestCategory()">
+          <option>Apple 4yr (Block B)</option>
+          <option>Apple 7yr (Block F)</option>
+          <option>Apple 3yr (Block E)</option>
+          <option>Cherry · كرز</option><option>Apricot · مشمش</option>
+          <option>Pear · إجاص</option><option>Fig · تين</option>
+          <option>Pomegranate · رمان</option><option>Grapes · عنب</option><option>Olive · زيتون</option>
+        </select>
+      </div>
+      <div class="fg"><label>Block</label><input id="hv-block" placeholder="Block D" oninput="suggestHarvestCategory()"></div>
+      <div class="fg"><label>Category · الفئة</label>
+        <select id="hv-category" onchange="updateVarietyButtons()">
+          <option value="unclassified">Unclassified · غير مصنف</option>
+          <option value="summer">🌞 Summer Apple (Gala Start)</option>
+          <option value="autumn">🍂 Autumn Apple (Golden / Kabda)</option>
+        </select>
+      </div>
+      <div class="fg"><label>Variety · الصنف</label>
+        <input id="hv-variety" placeholder="e.g. Gala Start" oninput="suggestHarvestCategory()">
+        <div id="hv-variety-btns" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"></div>
+      </div>
+      <div class="fg"><label>Total kg</label><input type="number" id="hv-kg" placeholder="0"></div>
+      <div class="fg"><label>Grade A kg</label><input type="number" id="hv-a" placeholder="0"></div>
+      <div class="fg"><label>Grade B kg</label><input type="number" id="hv-b" placeholder="0"></div>
+      <div class="fg"><label>Rejected kg</label><input type="number" id="hv-rej" placeholder="0"></div>
+    </div>
+    <div class="fg" style="margin-bottom:10px"><label>Pickers · العمال</label><input id="hv-pickers" placeholder="Names or count"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="logHarvest()">Log harvest · تسجيل الحصاد</button>
+  </div>
 
-  <!-- ── PROFITABILITY / BREAK-EVEN CARD ── -->
+  <div class="alert alert-amber"><div class="alert-icon">📅</div><div class="alert-body">🌞 <strong>Summer apples</strong> (Blocks B, D, E): harvest Aug – Sep. 🍂 <strong>Autumn apples</strong> (Block F): harvest Sep – Oct. Starch-iodine test before picking.<div class="alert-ar">🌞 تفاح الصيف (ب، د، هـ): حصاد أغسطس–سبتمبر. 🍂 تفاح الخريف (و): سبتمبر–أكتوبر.</div></div></div>
+
+
+  <!-- PROFIT CARD MOVED INSIDE SEASONS -->
+<div id="profit-card-holder" style="display:none;"><!-- ── PROFITABILITY / BREAK-EVEN CARD ── -->
   <div class="card" style="margin-bottom:14px;border:2px solid var(--green-mid);">
     <div class="card-head" style="background:var(--green-light);">
       <h3>📈 Profitability target · هدف الربحية</h3>
@@ -1188,47 +1226,13 @@ function loadLeafletIfNeeded(cb){
       <div id="profit-progress"></div>
     </div>
   </div>
-  <div class="kpi-strip" style="margin-bottom:14px">
+  </div>
+<div class="kpi-strip" style="margin-bottom:14px">
     <div class="kpi"><div class="kpi-val" id="h-total">0 kg</div><div class="kpi-label">Total yield · الإجمالي</div></div>
     <div class="kpi"><div class="kpi-val" id="h-summer">0 kg</div><div class="kpi-label">🌞 Summer Apple</div></div>
     <div class="kpi"><div class="kpi-val" id="h-autumn">0 kg</div><div class="kpi-label">🍂 Autumn Apple</div></div>
     <div class="kpi"><div class="kpi-val" id="h-grade-a">0 kg</div><div class="kpi-label">Grade A · الدرجة أ</div></div>
     <div class="kpi"><div class="kpi-val" id="h-avg">—</div><div class="kpi-label">Avg/tree · متوسط/شجرة</div></div>
-  </div>
-  <div class="alert alert-amber"><div class="alert-icon">📅</div><div class="alert-body">🌞 <strong>Summer apples</strong> (Blocks B, D, E): harvest Aug – Sep. 🍂 <strong>Autumn apples</strong> (Block F): harvest Sep – Oct. Starch-iodine test before picking.<div class="alert-ar">🌞 تفاح الصيف (ب، د، هـ): حصاد أغسطس–سبتمبر. 🍂 تفاح الخريف (و): سبتمبر–أكتوبر.</div></div></div>
-  <div class="form-card">
-    <div class="card-head"><h3>Log harvest · تسجيل الحصاد</h3></div>
-    <div class="form-grid">
-      <div class="fg"><label>Date</label><input type="date" id="hv-date"></div>
-      <div class="fg"><label>Species · النوع</label>
-        <select id="hv-species" onchange="suggestHarvestCategory()">
-          <option>Apple 4yr (Block B)</option>
-          <option>Apple 7yr (Block F)</option>
-          <option>Apple 3yr (Block E)</option>
-          <option>Cherry · كرز</option><option>Apricot · مشمش</option>
-          <option>Pear · إجاص</option><option>Fig · تين</option>
-          <option>Pomegranate · رمان</option><option>Grapes · عنب</option><option>Olive · زيتون</option>
-        </select>
-      </div>
-      <div class="fg"><label>Block</label><input id="hv-block" placeholder="Block D" oninput="suggestHarvestCategory()"></div>
-      <div class="fg"><label>Category · الفئة</label>
-        <select id="hv-category" onchange="updateVarietyButtons()">
-          <option value="unclassified">Unclassified · غير مصنف</option>
-          <option value="summer">🌞 Summer Apple (Gala Start)</option>
-          <option value="autumn">🍂 Autumn Apple (Golden / Kabda)</option>
-        </select>
-      </div>
-      <div class="fg"><label>Variety · الصنف</label>
-        <input id="hv-variety" placeholder="e.g. Gala Start" oninput="suggestHarvestCategory()">
-        <div id="hv-variety-btns" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;"></div>
-      </div>
-      <div class="fg"><label>Total kg</label><input type="number" id="hv-kg" placeholder="0"></div>
-      <div class="fg"><label>Grade A kg</label><input type="number" id="hv-a" placeholder="0"></div>
-      <div class="fg"><label>Grade B kg</label><input type="number" id="hv-b" placeholder="0"></div>
-      <div class="fg"><label>Rejected kg</label><input type="number" id="hv-rej" placeholder="0"></div>
-    </div>
-    <div class="fg" style="margin-bottom:10px"><label>Pickers · العمال</label><input id="hv-pickers" placeholder="Names or count"></div>
-    <button class="btn btn-primary" style="width:100%" onclick="logHarvest()">Log harvest · تسجيل الحصاد</button>
   </div>
   <div style="display:flex;gap:8px;align-items:center;margin:12px 0 8px;flex-wrap:wrap;">
     <span style="font-size:13px;color:var(--text2);font-weight:600;">Filter:</span>
@@ -3543,6 +3547,12 @@ function renderTasks(){
       [...done].sort(function(a,b){return (b.date||'0').localeCompare(a.date||'0');}).forEach(function(t){ html += taskRow(t); });
     }
     body.innerHTML = html;
+  // Move profit card into the open current or first season
+  var holder = document.getElementById('profit-card-holder');
+  var openSy = Object.keys(seasons).sort(function(a,b){return b-a;}).find(function(sy){ return localStorage.getItem('hv_s_'+sy)==='1'; });
+  if(!openSy) openSy = Object.keys(seasons).sort(function(a,b){return b-a;})[0];
+  var slot = document.getElementById('profit-slot-'+openSy);
+  if(holder && slot){ slot.appendChild(holder); holder.style.display='block'; }
     return;
   }
 
@@ -4864,6 +4874,8 @@ function renderIrrigLog(){
     html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">'+range+' · '+sumKg.toLocaleString()+' kg · '+rows.length+' entries</div>';
     html += '</div>';
     if(sOpen){
+      // Inject profitability card for this season
+      html += '<div id="profit-slot-'+sy+'" style="padding:10px;"></div>';
       var priceS = parseFloat((document.getElementById('pr-price-summer')||{}).value) || 220;
       var priceA = parseFloat((document.getElementById('pr-price-autumn')||{}).value) || 310;
       var costVal = function(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); };
