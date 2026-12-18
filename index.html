@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.19</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.20</div>
       </div>
     </div>
   </div>
@@ -5297,35 +5297,70 @@ function renderEmployeeCard() {
 function renderEmployeeLog() {
   var el = document.getElementById('emp-salary-log');
   if(!el) return;
-  var logs = ((D.employee||{}).logs||[]).slice().sort(function(a,b){ return b.month.localeCompare(a.month); });
+  var logs = ((D.employee||{}).logs||[]).slice();
   if(!logs.length) { el.innerHTML='<div class="empty" style="font-size:12px;">No salary entries yet</div>'; return; }
 
   var statusColors = {paid:'#22c55e', pending:'#f59e0b', partial:'#6366f1'};
   var statusLabels = {paid:'✅ Paid', pending:'⏳ Pending', partial:'⚡ Partial'};
+  var curSy = getSeasonYear(new Date().toISOString().slice(0,10));
+  var seasons = {};
+  logs.forEach(function(l){
+    var sy = getSeasonYear((l.month||'') + '-15') || 0;
+    if(!seasons[sy]) seasons[sy] = [];
+    seasons[sy].push(l);
+  });
 
-  el.innerHTML = '<table style="width:100%;border-collapse:collapse;font-size:12px;">'
-    + '<thead><tr style="background:var(--surface2);"><th style="padding:6px 8px;text-align:left;font-weight:600;color:var(--text2);">Month · الشهر</th>'
-    + '<th style="padding:6px 8px;text-align:right;font-weight:600;color:var(--text2);">Amount · المبلغ</th>'
-    + '<th style="padding:6px 8px;text-align:center;font-weight:600;color:var(--text2);">Days · أيام</th>'
-    + '<th style="padding:6px 8px;text-align:center;font-weight:600;color:var(--text2);">Status · الحالة</th>'
-    + '<th style="padding:6px 8px;text-align:left;font-weight:600;color:var(--text2);">Notes · ملاحظات</th>'
-    + '<th style="padding:6px 8px;"></th></tr></thead><tbody>'
-    + logs.map(function(l){
+  var html = '';
+  Object.keys(seasons).sort(function(a,b){ return Number(b) - Number(a); }).forEach(function(sy){
+    var rows = seasons[sy].slice().sort(function(a,b){ return (b.month||'').localeCompare(a.month||''); });
+    var isCur = parseInt(sy, 10) === curSy;
+    var sKey = 'emp_s_' + sy;
+    var stored = localStorage.getItem(sKey);
+    var sOpen = stored === null ? isCur : stored === '1';
+    var sum = rows.reduce(function(s,l){ return s + (parseFloat(l.amount)||0); }, 0);
+    var range = sy && sy !== '0' ? ('Nov ' + (parseInt(sy,10)-1) + ' – Oct ' + sy) : 'No date';
+    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
+    var bg = isCur ? '#fff7ed' : '#f0fdf4';
+    html += '<div style="border:1px solid '+(isCur?'#fdba74':'#bbf7d0')+';border-radius:10px;margin:8px 0;overflow:hidden;">';
+    html += '<div onclick="toggleEmpSeason(\''+sKey+'\')" style="background:'+bg+';padding:10px 12px;cursor:pointer;font-weight:700;font-size:14px;">';
+    html += '<span style="margin-right:8px;">'+(sOpen?'▼':'▶')+'</span> Season '+sy+badge;
+    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;margin-left:22px;">'+range+' · '+Math.round(sum).toLocaleString()+' DZD · '+rows.length+' months</div>';
+    html += '</div>';
+    if(sOpen){
+      html += '<table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:#f8fafc;">'
+        + '<th style="padding:6px 8px;text-align:left;">Month</th>'
+        + '<th style="padding:6px 8px;text-align:right;">Amount</th>'
+        + '<th style="padding:6px 8px;text-align:center;">Days</th>'
+        + '<th style="padding:6px 8px;text-align:center;">Status</th>'
+        + '<th style="padding:6px 8px;text-align:left;">Notes</th><th></th></tr></thead><tbody>';
+      rows.forEach(function(l){
         var col = statusColors[l.status]||'#94a3b8';
-        var lbl = statusLabels[l.status]||l.status;
-        return '<tr style="border-bottom:1px solid var(--border);">'
-          + '<td style="padding:7px 8px;font-weight:600;color:var(--text);">'+l.month+'</td>'
-          + '<td style="padding:7px 8px;text-align:right;font-weight:700;color:'+col+';">'+(l.amount?parseInt(l.amount).toLocaleString()+' DZD':'—')+'</td>'
-          + '<td style="padding:7px 8px;text-align:center;color:var(--text2);">'+(l.days||'—')+'</td>'
+        var lbl = statusLabels[l.status]||l.status||'';
+        html += '<tr style="border-bottom:1px solid #e5e7eb;">'
+          + '<td style="padding:7px 8px;font-weight:600;">'+(l.month||'')+'</td>'
+          + '<td style="padding:7px 8px;text-align:right;font-weight:700;color:'+col+';">'+(l.amount?parseInt(l.amount,10).toLocaleString()+' DZD':'—')+'</td>'
+          + '<td style="padding:7px 8px;text-align:center;">'+(l.days||'—')+'</td>'
           + '<td style="padding:7px 8px;text-align:center;"><span style="background:'+col+'22;color:'+col+';border-radius:10px;padding:2px 8px;font-size:11px;font-weight:600;">'+lbl+'</span></td>'
-          + '<td style="padding:7px 8px;color:var(--text3);font-size:11px;">'+(l.notes||'')+'</td>'
-          + '<td style="padding:7px 8px;display:flex;gap:4px;align-items:center;">'
-          + '<button onclick="editEmployeeLog('+l.id+')" style="border:none;background:none;cursor:pointer;color:var(--green);font-size:13px;" title="Edit">✏️</button>'
-          + '<button onclick="deleteEmployeeLog('+l.id+')" style="border:none;background:none;cursor:pointer;color:var(--text3);font-size:13px;" title="Delete">×</button>'
-          + '</td>'
-          + '</tr>';
-      }).join('')
-    + '</tbody></table>';
+          + '<td style="padding:7px 8px;color:#6b7280;font-size:11px;">'+(l.notes||'')+'</td>'
+          + '<td style="padding:7px 8px;white-space:nowrap;">'
+          + '<button onclick="editEmployeeLog('+l.id+')" style="border:none;background:none;cursor:pointer;font-size:13px;">✏️</button>'
+          + '<button onclick="deleteEmployeeLog('+l.id+')" style="border:none;background:none;cursor:pointer;color:#6b7280;font-size:13px;">×</button>'
+          + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    }
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+
+function toggleEmpSeason(key){
+  var curSy = getSeasonYear(new Date().toISOString().slice(0,10));
+  var sy = parseInt(String(key).replace('emp_s_',''), 10);
+  var stored = localStorage.getItem(key);
+  var open = stored === null ? (sy === curSy) : stored === '1';
+  localStorage.setItem(key, open ? '0' : '1');
+  renderEmployeeLog();
 }
 
 function saveEmployeeSettings() {
