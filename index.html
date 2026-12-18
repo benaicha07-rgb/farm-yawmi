@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.20</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.21</div>
       </div>
     </div>
   </div>
@@ -1255,7 +1255,7 @@ function loadLeafletIfNeeded(cb){
 <div id="page-costs" class="page">
 <div class="form-card">
     <div class="card-head" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;">
-      <h3>Add entry · إضافة إدخال</h3>
+      <h3>Add Cost · إضافة تكلفة</h3>
       <button class="btn btn-sm" onclick="toggleEl('add-entry-body')">Toggle · إخفاء/إظهار</button>
     </div>
     <div id="add-entry-body" style="display:none">
@@ -1313,6 +1313,8 @@ function loadLeafletIfNeeded(cb){
     <div style="margin-top:12px;">
       <button class="btn btn-primary" style="width:100%" onclick="logCost()">Save entry · حفظ</button>
     </div>
+  </div>
+</div>
 <!-- Employee card -->
 <div class="card" style="margin-bottom:14px;margin-top:20px" id="employee-card">
   <div class="card-head">
@@ -1467,8 +1469,6 @@ function loadLeafletIfNeeded(cb){
     <div id="util-bills-table" style="max-height:320px;overflow-y:auto;"></div>
   </div>
 </div>
-  </div>
-  </div>
 
   <!-- Yearly Summary -->
   <div class="card" style="margin-bottom:14px">
@@ -1477,7 +1477,7 @@ function loadLeafletIfNeeded(cb){
       <button class="btn btn-sm" onclick="toggleEl('costs-yearly-summary');renderCostsSummary()">Toggle · إخفاء/إظهار</button>
     </div>
     <div id="costs-cat-filter" style="display:none;padding:10px 14px 0;"></div>
-    <div id="costs-yearly-summary"></div>
+    <div id="costs-yearly-summary" style="display:none"></div>
   </div>
   <div class="kpi-strip" style="margin-bottom:14px">
     <div class="kpi"><div class="kpi-val" id="c-total">16,517</div><div class="kpi-label">Total DZD · الإجمالي</div></div>
