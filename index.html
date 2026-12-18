@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.21</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.22</div>
       </div>
     </div>
   </div>
@@ -5249,8 +5249,41 @@ function toggleCostSeason(key){
   renderCosts();
 }
 
+function monthToSeason(ym){
+  var p = String(ym||'').split('-');
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  if(!y || !m) return 0;
+  return m >= 11 ? y + 1 : y;
+}
+
+function ensureSalaryLogs(){
+  if(!D.employee) D.employee = {logs:[]};
+  if(!D.employee.logs) D.employee.logs = [];
+  var changed = false;
+  (D.costs||[]).forEach(function(c){
+    if(!c || String(c.id||'').indexOf('sal_') !== 0) return;
+    var month = String(c.id).slice(4);
+    if(!/^\d{4}-\d{2}$/.test(month)) month = String(c.date||'').slice(0,7);
+    if(!/^\d{4}-\d{2}$/.test(month)) return;
+    var exists = D.employee.logs.some(function(l){ return l.month === month; });
+    if(exists) return;
+    D.employee.logs.push({
+      id: Date.now() + Math.floor(Math.random()*1000),
+      month: month,
+      amount: c.total || 0,
+      days: '',
+      status: 'paid',
+      notes: c.notes || ''
+    });
+    changed = true;
+  });
+  if(changed) persist();
+}
+
 // === EMPLOYEE ===
 function renderEmployeeCard() {
+  ensureSalaryLogs();
   var emp = D.employee || {};
   var nameEl = document.getElementById('emp-name-display');
   var roleEl = document.getElementById('emp-role-display');
@@ -5305,7 +5338,7 @@ function renderEmployeeLog() {
   var curSy = getSeasonYear(new Date().toISOString().slice(0,10));
   var seasons = {};
   logs.forEach(function(l){
-    var sy = getSeasonYear((l.month||'') + '-15') || 0;
+    var sy = monthToSeason(l.month);
     if(!seasons[sy]) seasons[sy] = [];
     seasons[sy].push(l);
   });
@@ -5403,6 +5436,7 @@ function saveEmployeeSalary() {
   }
   persist();
   renderEmployeeCard();
+  if(typeof renderCosts === 'function') renderCosts();
   renderCostsSummary();
   document.getElementById('emp-log-notes').value = '';
   document.getElementById('emp-log-days').value = '';
