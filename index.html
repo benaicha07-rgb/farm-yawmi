@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.16</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.17</div>
       </div>
     </div>
   </div>
@@ -5143,23 +5143,24 @@ function deleteCost(id){if(!confirm('Delete this entry? · حذف هذا الإ�
 function renderCosts(){
   function costTotal(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); }
   var all = D.costs || [];
-  var total = all.reduce(function(s,c){ return s + costTotal(c); }, 0);
-  var elT = document.getElementById('c-total'); if(elT) elT.textContent = Math.round(total).toLocaleString();
-  var elTr = document.getElementById('c-tree'); if(elTr) elTr.textContent = Math.round(total/494).toLocaleString();
-  var elC = document.getElementById('c-count'); if(elC) elC.textContent = all.length;
-  if(all.length){
+  var now = new Date();
+  var curSy = getSeasonYear(now.toISOString().slice(0,10));
+  var current = all.filter(function(c){ return getSeasonYear(c.date) === curSy; });
+  var total = current.reduce(function(s,c){ return s + costTotal(c); }, 0);
+  var elT = document.getElementById('c-total'); if(elT){ elT.textContent = Math.round(total).toLocaleString(); var lab = elT.nextElementSibling; if(lab) lab.textContent = 'Season '+curSy+' · DZD'; }
+  var elTr = document.getElementById('c-tree'); if(elTr) elTr.textContent = current.length ? Math.round(total/494).toLocaleString() : '0';
+  var elC = document.getElementById('c-count'); if(elC) elC.textContent = current.length;
+  var elTop = document.getElementById('c-top');
+  if(current.length){
     var cats = {};
-    all.forEach(function(c){ var k = (c.cat||'').split('·')[0].trim(); cats[k] = (cats[k]||0) + costTotal(c); });
+    current.forEach(function(c){ var k = (c.cat||'').split('·')[0].trim() || 'Other'; cats[k] = (cats[k]||0) + costTotal(c); });
     var top = Object.entries(cats).sort(function(a,b){ return b[1]-a[1]; })[0];
-    var elTop = document.getElementById('c-top'); if(elTop && top) elTop.textContent = top[0];
-  }
+    if(elTop && top) elTop.textContent = top[0];
+  } else if(elTop){ elTop.textContent = '—'; }
 
   var box = document.getElementById('costs-seasons');
   if(!box) return;
   if(!all.length){ box.innerHTML = '<div class="empty">No cost entries yet</div>'; return; }
-
-  var now = new Date();
-  var curSy = getSeasonYear(now.toISOString().slice(0,10));
   var seasons = {};
   all.forEach(function(c){
     var sy = getSeasonYear(c.date);
