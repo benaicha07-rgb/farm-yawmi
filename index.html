@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.12</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.13</div>
       </div>
     </div>
   </div>
@@ -1331,7 +1331,8 @@ function loadLeafletIfNeeded(cb){
   </div>
   </div>
   <div class="tbl-wrap" style="margin-top:14px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;">
+    <div id="costs-seasons" style="margin-bottom:14px;"></div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;">
       <span style="font-size:13px;font-weight:600;color:var(--text2);">📋 Cost History · سجل التكاليف</span>
       <button onclick="toggleEl('costs-table-inner')" style="border:none;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;color:var(--text2);">Toggle · إخفاء/إظهار</button>
     </div>
@@ -5154,52 +5155,76 @@ function logCost(){
 function deleteCost(id){if(!confirm('Delete this entry? · حذف هذا الإدخال؟'))return;D.costs=D.costs.filter(c=>c.id!==id);deleteCostImgs(id);persist();renderCosts();}
 function renderCosts(){
   function costTotal(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); }
-  const total=D.costs.reduce((s,c)=>s+costTotal(c),0);
-  document.getElementById('c-total').textContent=Math.round(total).toLocaleString();
-  document.getElementById('c-tree').textContent=Math.round(total/494).toLocaleString();
-  document.getElementById('c-count').textContent=D.costs.length;
-  if(D.costs.length){
-    const cats={};D.costs.forEach(c=>{const k=c.cat.split('·')[0].trim();cats[k]=(cats[k]||0)+costTotal(c);});
-    document.getElementById('c-top').textContent=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+  var all = D.costs || [];
+  var total = all.reduce(function(s,c){ return s + costTotal(c); }, 0);
+  var elT = document.getElementById('c-total'); if(elT) elT.textContent = Math.round(total).toLocaleString();
+  var elTr = document.getElementById('c-tree'); if(elTr) elTr.textContent = Math.round(total/494).toLocaleString();
+  var elC = document.getElementById('c-count'); if(elC) elC.textContent = all.length;
+  if(all.length){
+    var cats = {};
+    all.forEach(function(c){ var k = (c.cat||'').split('·')[0].trim(); cats[k] = (cats[k]||0) + costTotal(c); });
+    var top = Object.entries(cats).sort(function(a,b){ return b[1]-a[1]; })[0];
+    var elTop = document.getElementById('c-top'); if(elTop && top) elTop.textContent = top[0];
   }
-  const body=document.getElementById('costs-body');
-  if(!D.costs.length){body.innerHTML='<tr><td colspan="8" class="empty">No entries yet</td></tr>';return;}
-  // Group by month
-  var sortedC=[...D.costs].sort((a,b)=>new Date(a.date)-new Date(b.date));
-  var mGroups={};var mOrder=[];
-  sortedC.forEach(function(c){
-    var mk=c.date?c.date.slice(0,7):'zz';
-    if(!mGroups[mk]){
-      var lbl=c.date?new Date(c.date+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'}):'Unknown';
-      mGroups[mk]={label:lbl,entries:[],total:0};mOrder.push(mk);
+
+  var box = document.getElementById('costs-seasons');
+  if(!box) return;
+  if(!all.length){ box.innerHTML = '<div class="empty">No cost entries yet</div>'; return; }
+
+  var now = new Date();
+  var curSy = getSeasonYear(now.toISOString().slice(0,10));
+  var seasons = {};
+  all.forEach(function(c){
+    var sy = getSeasonYear(c.date);
+    if(!sy) return;
+    if(!seasons[sy]) seasons[sy] = [];
+    seasons[sy].push(c);
+  });
+
+  var html = '';
+  Object.keys(seasons).sort(function(a,b){ return b - a; }).forEach(function(sy){
+    var rows = seasons[sy];
+    var sKey = 'cost_s_' + sy;
+    var sOpen = localStorage.getItem(sKey) === '1';
+    var isCur = parseInt(sy) === curSy;
+    var range = 'Nov ' + (parseInt(sy)-1) + ' – Oct ' + sy;
+    var sum = rows.reduce(function(s,c){ return s + costTotal(c); }, 0);
+    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
+    var bg = isCur ? '#fff7ed' : '#f0fdf4';
+    html += '<div style="border:1px solid ' + (isCur?'#fdba74':'#bbf7d0') + ';border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">';
+    html += '<div onclick="toggleCostSeason(\'' + sKey + '\')" style="background:' + bg + ';padding:14px;cursor:pointer;font-weight:700;font-size:15px;">';
+    html += '<span style="margin-right:8px;">' + (sOpen?'▼':'▶') + '</span> Season ' + sy + badge;
+    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">' + range + ' · ' + Math.round(sum).toLocaleString() + ' DZD · ' + rows.length + ' entries</div>';
+    html += '</div>';
+    if(sOpen){
+      html += '<div style="overflow-x:auto;">';
+      html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+      html += '<thead><tr style="background:#f8fafc;text-align:left;"><th style="padding:8px;">Date</th><th style="padding:8px;">Category</th><th style="padding:8px;">Item</th><th style="padding:8px;">Applies</th><th style="padding:8px;">Qty</th><th style="padding:8px;">Price</th><th style="padding:8px;">Total</th><th></th></tr></thead><tbody>';
+      rows.sort(function(a,b){ return new Date(b.date) - new Date(a.date); }).forEach(function(c){
+        var tot = costTotal(c);
+        var dateStr = c.date ? new Date(c.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}) : '—';
+        html += '<tr style="border-bottom:1px solid #f3f4f6;">';
+        html += '<td style="padding:8px;">' + dateStr + '</td>';
+        html += '<td style="padding:8px;"><span class="badge b-blue" style="font-size:10px">' + ((c.cat||'').split('·')[0].trim()) + '</span></td>';
+        html += '<td style="padding:8px;">' + (c.item||'—') + (c.notes?'<div style="font-size:11px;color:#6b7280;">📝 '+c.notes+'</div>':'') + '</td>';
+        html += '<td style="padding:8px;">' + (c.applies||'—') + '</td>';
+        html += '<td style="padding:8px;">' + (c.qty||'—') + ' ' + (c.unit||'') + '</td>';
+        html += '<td style="padding:8px;">' + parseFloat(c.price||0).toLocaleString() + '</td>';
+        html += '<td style="padding:8px;"><strong>' + Math.round(tot).toLocaleString() + '</strong></td>';
+        html += '<td style="padding:8px;"><button class="btn btn-sm" onclick="editCost(' + c.id + ')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteCost(' + c.id + ')">×</button></td>';
+        html += '</tr>';
+      });
+      html += '</tbody></table></div>';
     }
-    mGroups[mk].entries.push(c);
-    mGroups[mk].total+=costTotal(c);
+    html += '</div>';
   });
-  var html2='';
-  mOrder.forEach(function(mk){
-    var grp=mGroups[mk];
-    var dateLabel = mk && mk !== 'zz' ? new Date(mk+'-15').toLocaleDateString('en-GB',{month:'long',year:'numeric'}) : 'Unknown';
-    html2+='<tr style="background:var(--green-light);"><td colspan="7" style="padding:6px 10px;font-weight:700;font-size:12px;color:var(--green);">'      +dateLabel+' <span style="font-weight:400;color:var(--text3);font-size:11px;">('+grp.entries.length+' entries · '+Math.round(grp.total).toLocaleString()+' DZD)</span></td><td></td></tr>';
-    grp.entries.forEach(function(c){
-      const tot=costTotal(c);
-      var ci = getCostImgs(c.id);
-      var imgHtml=ci.receipt?`<img src="${ci.receipt}" onclick="showReceiptImg('${c.id}')" style="height:32px;border-radius:4px;cursor:pointer;border:1px solid var(--border)" title="View receipt"/>`:(c.receipt||'—');
-      var hasPhotos = ci.product && ci.product.length;
-      var dateStr = c.date ? new Date(c.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}) : '—';
-      html2+=`<tr><td>${dateStr}</td><td><span class="badge b-blue" style="font-size:10px">${c.cat?c.cat.split('·')[0].trim():''}</span></td>
-      <td>${c.item||'—'}${c.notes?'<div style="font-size:11px;color:var(--text3);margin-top:2px;">📝 '+c.notes+'</div>':''}</td><td style="font-size:14px;color:var(--text2)">${c.applies||'—'}</td>
-      <td>${c.qty||'—'} ${c.unit||''}</td><td>${parseFloat(c.price||0).toLocaleString()}</td>
-      <td><strong>${Math.round(tot).toLocaleString()}</strong></td>
-      <td>${imgHtml}${hasPhotos?` <span style="font-size:10px;color:var(--text3);">🖼️${ci.product.length}</span>`:''}</td>
-      <td style="display:flex;gap:4px">
-        <button class="btn btn-sm" onclick="viewCost(${c.id})" title="View">👁</button>
-        <button class="btn btn-sm" onclick="editCost(${c.id})" title="Edit">✏️</button>
-        <button class="btn btn-sm" style="color:var(--red)" onclick="deleteCost(${c.id})" title="Delete">×</button>
-      </td></tr>`;
-    });
-  });
-  body.innerHTML=html2;
+  box.innerHTML = html;
+}
+
+function toggleCostSeason(key){
+  var open = localStorage.getItem(key) === '1';
+  localStorage.setItem(key, open ? '0' : '1');
+  renderCosts();
 }
 
 // === EMPLOYEE ===
