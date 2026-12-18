@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.17</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.18</div>
       </div>
     </div>
   </div>
@@ -1258,7 +1258,7 @@ function loadLeafletIfNeeded(cb){
       <h3>Add entry · إضافة إدخال</h3>
       <button class="btn btn-sm" onclick="toggleEl('add-entry-body')">Toggle · إخفاء/إظهار</button>
     </div>
-    <div id="add-entry-body">
+    <div id="add-entry-body" style="display:none">
     <div class="form-grid">
       <div class="fg"><label>Date</label><input type="date" id="co-date"></div>
       <div class="fg"><label>Category · الفئة</label>
@@ -5185,28 +5185,62 @@ function renderCosts(){
     html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">' + range + ' · ' + Math.round(sum).toLocaleString() + ' DZD · ' + rows.length + ' entries</div>';
     html += '</div>';
     if(sOpen){
-      html += '<div style="overflow-x:auto;">';
-      html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
-      html += '<thead><tr style="background:#f8fafc;text-align:left;"><th style="padding:8px;">Date</th><th style="padding:8px;">Category</th><th style="padding:8px;">Item</th><th style="padding:8px;">Applies</th><th style="padding:8px;">Qty</th><th style="padding:8px;">Price</th><th style="padding:8px;">Total</th><th></th></tr></thead><tbody>';
-      rows.sort(function(a,b){ return new Date(b.date) - new Date(a.date); }).forEach(function(c){
-        var tot = costTotal(c);
-        var dateStr = c.date ? new Date(c.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}) : '—';
-        html += '<tr style="border-bottom:1px solid #f3f4f6;">';
-        html += '<td style="padding:8px;">' + dateStr + '</td>';
-        html += '<td style="padding:8px;"><span class="badge b-blue" style="font-size:10px">' + ((c.cat||'').split('·')[0].trim()) + '</span></td>';
-        html += '<td style="padding:8px;">' + (c.item||'—') + (c.notes?'<div style="font-size:11px;color:#6b7280;">📝 '+c.notes+'</div>':'') + '</td>';
-        html += '<td style="padding:8px;">' + (c.applies||'—') + '</td>';
-        html += '<td style="padding:8px;">' + (c.qty||'—') + ' ' + (c.unit||'') + '</td>';
-        html += '<td style="padding:8px;">' + parseFloat(c.price||0).toLocaleString() + '</td>';
-        html += '<td style="padding:8px;"><strong>' + Math.round(tot).toLocaleString() + '</strong></td>';
-        html += '<td style="padding:8px;"><button class="btn btn-sm" onclick="editCost(' + c.id + ')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteCost(' + c.id + ')">×</button></td>';
-        html += '</tr>';
+      var monthOrder = [];
+      var prevY = parseInt(sy) - 1;
+      monthOrder.push(prevY + '-11');
+      monthOrder.push(prevY + '-12');
+      for(var mi = 1; mi <= 10; mi++) monthOrder.push(sy + '-' + String(mi).padStart(2,'0'));
+      var byMonth = {};
+      rows.forEach(function(c){
+        var mk = (c.date||'').slice(0,7) || 'unknown';
+        if(!byMonth[mk]) byMonth[mk] = [];
+        byMonth[mk].push(c);
       });
-      html += '</tbody></table></div>';
+      var monthKeys = monthOrder.filter(function(mk){ return byMonth[mk]; });
+      Object.keys(byMonth).forEach(function(mk){ if(monthKeys.indexOf(mk) < 0) monthKeys.push(mk); });
+      monthKeys.forEach(function(mk){
+        var mRows = byMonth[mk];
+        var mKey = 'cost_m_' + sy + '_' + mk;
+        var mOpen = localStorage.getItem(mKey) === '1';
+        var mSum = mRows.reduce(function(s,c){ return s + costTotal(c); }, 0);
+        var mLabel = mk === 'unknown' ? 'No date' : new Date(mk + '-15').toLocaleDateString('en-GB',{month:'long', year:'numeric'});
+        html += '<div style="border-top:1px solid #e5e7eb;">';
+        html += '<div onclick="toggleCostMonth(\'' + mKey + '\')" style="padding:10px 14px;cursor:pointer;font-weight:700;font-size:14px;background:#fafafa;">';
+        html += '<span style="margin-right:8px;">' + (mOpen?'▼':'▶') + '</span>' + mLabel;
+        html += '<span style="font-weight:500;color:#16a34a;font-size:12px;margin-left:8px;">' + Math.round(mSum).toLocaleString() + ' DZD · ' + mRows.length + '</span>';
+        html += '</div>';
+        if(mOpen){
+          html += '<div style="overflow-x:auto;">';
+          html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+          html += '<thead><tr style="background:#f8fafc;text-align:left;"><th style="padding:8px;">Date</th><th style="padding:8px;">Category</th><th style="padding:8px;">Item</th><th style="padding:8px;">Applies</th><th style="padding:8px;">Qty</th><th style="padding:8px;">Price</th><th style="padding:8px;">Total</th><th></th></tr></thead><tbody>';
+          mRows.sort(function(a,b){ return new Date(b.date) - new Date(a.date); }).forEach(function(c){
+            var tot = costTotal(c);
+            var dateStr = c.date ? new Date(c.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}) : '—';
+            html += '<tr style="border-bottom:1px solid #f3f4f6;">';
+            html += '<td style="padding:8px;">' + dateStr + '</td>';
+            html += '<td style="padding:8px;"><span class="badge b-blue" style="font-size:10px">' + ((c.cat||'').split('·')[0].trim()) + '</span></td>';
+            html += '<td style="padding:8px;">' + (c.item||'—') + (c.notes?'<div style="font-size:11px;color:#6b7280;">📝 '+c.notes+'</div>':'') + '</td>';
+            html += '<td style="padding:8px;">' + (c.applies||'—') + '</td>';
+            html += '<td style="padding:8px;">' + (c.qty||'—') + ' ' + (c.unit||'') + '</td>';
+            html += '<td style="padding:8px;">' + parseFloat(c.price||0).toLocaleString() + '</td>';
+            html += '<td style="padding:8px;"><strong>' + Math.round(tot).toLocaleString() + '</strong></td>';
+            html += '<td style="padding:8px;"><button class="btn btn-sm" onclick="editCost(' + c.id + ')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteCost(' + c.id + ')">×</button></td>';
+            html += '</tr>';
+          });
+          html += '</tbody></table></div>';
+        }
+        html += '</div>';
+      });
     }
     html += '</div>';
   });
   box.innerHTML = html;
+}
+
+function toggleCostMonth(key){
+  var open = localStorage.getItem(key) === '1';
+  localStorage.setItem(key, open ? '0' : '1');
+  renderCosts();
 }
 
 function toggleCostSeason(key){
