@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.13</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.14</div>
       </div>
     </div>
   </div>
@@ -1253,22 +1253,7 @@ function loadLeafletIfNeeded(cb){
 
 <!-- ═══ COSTS ═══ -->
 <div id="page-costs" class="page">
-  <!-- Yearly Summary -->
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-head">
-      <h3>📊 Yearly cost summary · ملخص التكاليف السنوية</h3>
-      <button class="btn btn-sm" onclick="toggleEl('costs-yearly-summary');renderCostsSummary()">Toggle · إخفاء/إظهار</button>
-    </div>
-    <div id="costs-cat-filter" style="display:none;padding:10px 14px 0;"></div>
-    <div id="costs-yearly-summary"></div>
-  </div>
-  <div class="kpi-strip" style="margin-bottom:14px">
-    <div class="kpi"><div class="kpi-val" id="c-total">16,517</div><div class="kpi-label">Total DZD · الإجمالي</div></div>
-    <div class="kpi"><div class="kpi-val" id="c-tree">33</div><div class="kpi-label">Per tree · لكل شجرة</div></div>
-    <div class="kpi"><div class="kpi-val" id="c-top">Fertiliser</div><div class="kpi-label">Top category · أعلى فئة</div></div>
-    <div class="kpi"><div class="kpi-val" id="c-count">4</div><div class="kpi-label">Entries · إدخالات</div></div>
-  </div>
-  <div class="form-card">
+<div class="form-card">
     <div class="card-head" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;">
       <h3>Add entry · إضافة إدخال</h3>
       <button class="btn btn-sm" onclick="toggleEl('add-entry-body')">Toggle · إخفاء/إظهار</button>
@@ -1331,17 +1316,21 @@ function loadLeafletIfNeeded(cb){
   </div>
   </div>
   <div class="tbl-wrap" style="margin-top:14px;">
-    <div id="costs-seasons" style="margin-bottom:14px;"></div>
-<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;">
-      <span style="font-size:13px;font-weight:600;color:var(--text2);">📋 Cost History · سجل التكاليف</span>
-      <button onclick="toggleEl('costs-table-inner')" style="border:none;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;color:var(--text2);">Toggle · إخفاء/إظهار</button>
+    
+  <!-- Yearly Summary -->
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head">
+      <h3>📊 Yearly cost summary · ملخص التكاليف السنوية</h3>
+      <button class="btn btn-sm" onclick="toggleEl('costs-yearly-summary');renderCostsSummary()">Toggle · إخفاء/إظهار</button>
     </div>
-    <div id="costs-table-inner" style="display:none;">
-    <table class="tbl"><thead><tr><th>Date</th><th>Category</th><th>Item</th><th>Applies to</th><th>Qty</th><th>Unit price</th><th>Total DZD</th><th>Receipt</th><th></th></tr></thead>
-    <tbody id="costs-body"></tbody></table>
-  </div></div>
-
-
+    <div id="costs-cat-filter" style="display:none;padding:10px 14px 0;"></div>
+    <div id="costs-yearly-summary"></div>
+  </div>
+  <div class="kpi-strip" style="margin-bottom:14px">
+    <div class="kpi"><div class="kpi-val" id="c-total">16,517</div><div class="kpi-label">Total DZD · الإجمالي</div></div>
+    <div class="kpi"><div class="kpi-val" id="c-tree">33</div><div class="kpi-label">Per tree · لكل شجرة</div></div>
+    <div class="kpi"><div class="kpi-val" id="c-top">Fertiliser</div><div class="kpi-label">Top category · أعلى فئة</div></div>
+    <div class="kpi"><div class="kpi-val" id="c-count">4</div><div class="kpi-label">Entries · إدخالات</div>
 <!-- Employee card -->
 <div class="card" style="margin-bottom:14px;margin-top:20px" id="employee-card">
   <div class="card-head">
@@ -1498,6 +1487,19 @@ function loadLeafletIfNeeded(cb){
 </div>
 
 </div>
+
+
+</div>
+  </div>
+  <div id="costs-seasons" style="margin-bottom:14px;"></div>
+<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border-radius:8px 8px 0 0;border:1px solid var(--border);border-bottom:none;">
+      <span style="font-size:13px;font-weight:600;color:var(--text2);">📋 Cost History · سجل التكاليف</span>
+      <button onclick="toggleEl('costs-table-inner')" style="border:none;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;color:var(--text2);">Toggle · إخفاء/إظهار</button>
+    </div>
+    <div id="costs-table-inner" style="display:none;">
+    <table class="tbl"><thead><tr><th>Date</th><th>Category</th><th>Item</th><th>Applies to</th><th>Qty</th><th>Unit price</th><th>Total DZD</th><th>Receipt</th><th></th></tr></thead>
+    <tbody id="costs-body"></tbody></table>
+  </div></div>
 
 
 <!-- ═══ MATERIALS ═══ -->
