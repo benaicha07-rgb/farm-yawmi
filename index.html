@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.30</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.31</div>
       </div>
     </div>
   </div>
@@ -8378,7 +8378,7 @@ function renderCostsSummary() {
     'Medication':'أدوية','Monitoring':'مراقبة','Harvest':'حصاد',
     'Salary · الراتب':'رواتب','Utilities · مرافق':'مرافق'
   };
-  var html2 = '';
+  var html2 = '<style>.season-tip .season-pop{display:none;position:absolute;left:0;top:100%;margin-top:6px;z-index:40;min-width:260px;max-width:380px;max-height:240px;overflow:auto;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:8px 10px;font-size:12px;font-weight:500;color:#111;}.season-tip:hover .season-pop{display:block;}</style>';
   Object.keys(years).sort(function(a,b){
     var na = parseInt(a,10), nb = parseInt(b,10);
     if(isNaN(na)) return 1;
@@ -8401,11 +8401,26 @@ function renderCostsSummary() {
     var range = isNaN(parseInt(yr,10)) ? '' : ('Nov '+(parseInt(yr,10)-1)+' – Oct '+yr);
     var badge = isCurrentYear ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
     var revBadge = reviewed ? ' <span style="background:#dcfce7;color:#166534;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Reviewed and closed · تمت المراجعة والإغلاق</span>' : '';
+    var seasonCosts = (D.costs||[]).filter(function(c){
+      var sy = getSeasonYear(c.date);
+      return String(sy || 'Unknown') === String(yr);
+    }).sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
+    function tipEsc(s){ return String(s||'').replace(/&/g,'\u0026amp;').replace(/</g,'\u0026lt;').replace(/>/g,'\u0026gt;').replace(/"/g,'\u0026quot;'); }
+    var shown = seasonCosts.slice(0, 12);
+    var pop = shown.map(function(c){
+      var catName = c.cat ? c.cat.split('·')[0].trim() : 'Other';
+      var amt = parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0);
+      var name = c.item || c.notes || catName;
+      return '<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #f3f4f6;"><span>'+tipEsc(c.date||'')+' · '+tipEsc(catName)+(name && name!==catName ? ' · '+tipEsc(name) : '')+'</span><b style="white-space:nowrap;">'+Math.round(amt).toLocaleString()+'</b></div>';
+    }).join('');
+    if(!seasonCosts.length) pop = '<div style="color:#6b7280;">No costs in this season</div>';
+    else if(seasonCosts.length > shown.length) pop += '<div style="font-size:11px;color:#6b7280;padding-top:4px;">+'+(seasonCosts.length-shown.length)+' more</div>';
     html2 += '<div style="margin-bottom:10px;background:'+yrBgCol+';border-radius:10px;padding:12px 14px;border:1px solid '+yrBorder+';">';
     html2 += '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">';
-    html2 += '<div style="cursor:pointer;user-select:none;" onclick="_toggleCostYr(\''+yr+'\')">';
+    html2 += '<div class="season-tip" style="position:relative;cursor:pointer;user-select:none;" onclick="_toggleCostYr(\''+yr+'\')">';
     html2 += '<div style="font-weight:700;font-size:15px;color:'+yrAccent+';"><span style="margin-right:6px;">'+(yrCollapsed?'▶':'▼')+'</span>Season '+yr+badge+revBadge+'</div>';
-    html2 += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;margin-left:18px;">'+range+(reviewed && D.seasonReviews[yr].date ? ' · closed '+D.seasonReviews[yr].date : '')+'</div></div>';
+    html2 += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;margin-left:18px;">'+range+(reviewed && D.seasonReviews[yr].date ? ' · closed '+D.seasonReviews[yr].date : '')+'</div>';
+    html2 += '<div class="season-pop" onclick="event.stopPropagation()">'+pop+'</div></div>';
     html2 += '<div style="display:flex;align-items:center;gap:10px;font-size:13px;flex-wrap:wrap;">';
     html2 += '<span style="color:var(--green);font-weight:700;">Actual: '+Math.round(total).toLocaleString()+' DZD</span>';
     if(totalBudget>0){ var yrPct=Math.round(total/totalBudget*100); var yrOver=total>totalBudget;
