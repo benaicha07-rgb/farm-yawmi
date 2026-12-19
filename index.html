@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.27</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.28</div>
       </div>
     </div>
   </div>
@@ -659,6 +659,15 @@ function loadLeafletIfNeeded(cb){
       <div class="kpi-val" id="ov-costs">16,517</div>
       <div class="kpi-label">Costs DZD · التكاليف</div>
     </div>
+    <div class="kpi">
+      <div class="kpi-val" id="ov-frost">—</div>
+      <div class="kpi-label">Frost this season · صقيع الموسم</div>
+    </div>
+  </div>
+
+  <div class="card" id="frost-card" style="margin-bottom:14px">
+    <div class="card-head"><h3>❄️ Frost log · سجل الصقيع</h3></div>
+    <div id="frost-body" style="padding:12px 14px;"></div>
   </div>
 
   <!-- Season timeline -->
@@ -1163,8 +1172,15 @@ function loadLeafletIfNeeded(cb){
       <div class="fg"><label>Rejected kg</label><input type="number" id="hv-rej" placeholder="0"></div>
     </div>
     <div class="fg" style="margin-bottom:10px"><label>Pickers · العمال</label><input id="hv-pickers" placeholder="Names or count"></div>
+    <div class="form-grid">
+      <div class="fg"><label>Buyer · المشتري</label><input id="hv-buyer" placeholder="Name"></div>
+      <div class="fg"><label>Price DZD/kg · السعر</label><input type="number" id="hv-price" placeholder="0"></div>
+      <div class="fg" style="display:flex;align-items:flex-end;padding-bottom:8px;"><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="hv-paid"> Paid · مدفوع</label></div>
+    </div>
     <button class="btn btn-primary" style="width:100%" onclick="logHarvest()">Log harvest · تسجيل الحصاد</button>
   </div>
+  <div id="spray-hold"></div>
+  <div id="fruit-hold"></div>
 
   <div class="alert alert-amber"><div class="alert-icon">📅</div><div class="alert-body">🌞 <strong>Summer apples</strong> (Blocks B, D, E): harvest Aug – Sep. 🍂 <strong>Autumn apples</strong> (Block F): harvest Sep – Oct. Starch-iodine test before picking.<div class="alert-ar">🌞 تفاح الصيف (ب، د، هـ): حصاد أغسطس–سبتمبر. 🍂 تفاح الخريف (و): سبتمبر–أكتوبر.</div></div></div>
 
@@ -1233,6 +1249,7 @@ function loadLeafletIfNeeded(cb){
     <div class="kpi"><div class="kpi-val" id="h-avg">—</div><div class="kpi-label">Avg/tree · متوسط/شجرة</div></div>
     <div class="kpi"><div class="kpi-val" id="h-costs">0 DZD</div><div class="kpi-label">Costs · التكاليف</div></div>
     <div class="kpi"><div class="kpi-val" id="h-pl">0 DZD</div><div class="kpi-label">P&L · الربح/الخسارة</div></div>
+    <div class="kpi"><div class="kpi-val" id="h-owed">0</div><div class="kpi-label">Still owed · غير مدفوع</div></div>
   </div>
   <div style="display:flex;gap:8px;align-items:center;margin:12px 0 8px;flex-wrap:wrap;">
     <span style="font-size:13px;color:var(--text2);font-weight:600;">Filter:</span>
@@ -1618,8 +1635,11 @@ function loadLeafletIfNeeded(cb){
     </div>
   </div>
 
+  <div class="card" id="tool-card" style="margin-bottom:14px">
+    <div class="card-head"><h3>🔧 Tool service · صيانة الأدوات</h3></div>
+    <div id="tool-body" style="padding:12px 14px;"></div>
+  </div>
 
-  
   <div class="card" style="margin-bottom:14px">
     <div class="card-head" onclick="togglePruneLog()" style="cursor:pointer;">
       <h3>✂️ Pruning log · سجل التقليم</h3>
@@ -2482,6 +2502,10 @@ window._reloadData = function() {
       D.growth      = parsed.growth      || [];
       D.budgets     = parsed.budgets     || {};
       D.pruning     = parsed.pruning     || [];
+      D.sprays      = parsed.sprays      || [];
+      D.frosts      = parsed.frosts      || [];
+      D.fruitCounts = parsed.fruitCounts || [];
+      D.tools       = parsed.tools       || null;
       try { renderOverview(); } catch(e) {}
       renderOverviewKPIs();
       renderCurrentPage();
@@ -2877,6 +2901,17 @@ function buildAlerts(){
   } else if(dueThisWeek.length){
     add('amber','⚡','<strong>'+dueThisWeek.length+' utility bill'+(dueThisWeek.length>1?'s':'')+' due this week · فواتير هذا الأسبوع</strong>','');
   }
+
+  ensureFarmExtras();
+  var curSyF = getSeasonYear(today);
+  var seasonFrost = (D.frosts||[]).filter(function(f){ return getSeasonYear(f.date) === curSyF; });
+  var frostEl = document.getElementById('ov-frost');
+  if(seasonFrost.length){
+    var low = seasonFrost.reduce(function(m,f){ var t=parseFloat(f.temp); return isNaN(t)?m:Math.min(m,t); }, 99);
+    if(frostEl) frostEl.textContent = seasonFrost.length+' · '+(low<99?low+'°C':'');
+    add('red','❄️','<strong>Frost this season · صقيع هذا الموسم</strong><br><span style="font-size:12px;">'+seasonFrost.length+' night'+(seasonFrost.length>1?'s':'')+(low<99?', lowest '+low+'°C':'')+'</span>','');
+  } else if(frostEl) frostEl.textContent = 'None';
+  renderFrostBoard();
 
   // Seasonal alerts
   if(m===2||m===3)add('red','⚠️','<strong>Frost risk period</strong> — at 1,194m elevation, monitor night temperatures closely.','خطر الصقيع على ارتفاع 1194م — المشمش الأكثر عرضة');
@@ -4922,23 +4957,246 @@ function toggleIrrSeason(key){
 }
 
 // === HARVEST ===
+function ensureFarmExtras(){
+  if(!D.sprays) D.sprays = [];
+  if(!D.frosts) D.frosts = [];
+  if(!D.fruitCounts) D.fruitCounts = [];
+  if(!D.tools) D.tools = {
+    chainsaw:{name:'Chainsaw · منشار', every:180, last:''},
+    loppers:{name:'Loppers · مقص كبير', every:365, last:''},
+    pruners:{name:'Hand pruners · مقص يد', every:180, last:''},
+    sprayer:{name:'Sprayer · مرشة', every:90, last:''}
+  };
+}
+function addDaysIso(iso, n){
+  var d = new Date(String(iso).slice(0,10)+'T12:00:00');
+  if(isNaN(d.getTime())) return '';
+  d.setDate(d.getDate()+parseInt(n||0,10));
+  return d.toISOString().slice(0,10);
+}
+function blockLetter(text){
+  var m = String(text||'').toUpperCase().match(/BLOCK\s*([A-F])/);
+  if(m) return m[1];
+  m = String(text||'').toUpperCase().match(/\b([A-F])\b/);
+  return m ? m[1] : '';
+}
+function blockTrees(letter){
+  var b = (BLOCKS||[]).find(function(x){ return x.id === letter; });
+  return b ? b.count : 0;
+}
+function harvestDue(h){
+  if(!h || h.paid) return 0;
+  var price = parseFloat(h.price||0);
+  var kg = parseFloat(h.kg||0);
+  if(!price || !kg) return 0;
+  return price * kg;
+}
+function moneyOwed(rows){
+  return (rows||[]).reduce(function(s,h){ return s + harvestDue(h); }, 0);
+}
+function toggleHarvestPaid(id){
+  var h = (D.harvest||[]).find(function(x){ return x.id===id; });
+  if(!h) return;
+  h.paid = !h.paid;
+  persist();
+}
+function spraysBlocking(blockText, onDate){
+  ensureFarmExtras();
+  var letter = blockLetter(blockText);
+  var day = onDate || new Date().toISOString().slice(0,10);
+  return (D.sprays||[]).filter(function(s){
+    if(!s.safeDate || s.safeDate <= day) return false;
+    if(s.block === 'All') return true;
+    return letter && s.block === letter;
+  });
+}
+var BLOCK_OPTS = '<option value="A">A — Trees Mix</option><option value="B">B — Summer Apple</option><option value="C">C — Around house</option><option value="D">D — Summer Apple</option><option value="E">E — Summer Apple</option><option value="F">F — Autumn Apple</option><option value="All">All blocks</option>';
+function renderSprayBoard(){
+  var box = document.getElementById('spray-hold');
+  if(!box) return;
+  ensureFarmExtras();
+  var today = new Date().toISOString().slice(0,10);
+  var active = (D.sprays||[]).filter(function(s){ return s.safeDate && s.safeDate > today; });
+  var warn = '';
+  if(active.length){
+    warn = '<div class="alert alert-red" style="margin-bottom:10px;"><div class="alert-icon">⛔</div><div class="alert-body"><strong>Do not pick yet · لا تقطف بعد</strong><br><span style="font-size:12px;">'
+      + active.map(function(s){ return s.product+' · Block '+s.block+' · safe '+s.safeDate; }).join('<br>')
+      + '</span></div></div>';
+  }
+  var rows = (D.sprays||[]).slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); }).slice(0,12);
+  var list = rows.map(function(s){
+    var waiting = s.safeDate && s.safeDate > today;
+    return '<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:6px 8px;">'+s.date+'</td><td style="padding:6px 8px;">'+s.product+'</td><td style="padding:6px 8px;">'+s.block+'</td><td style="padding:6px 8px;">'+(s.dose||'—')+'</td><td style="padding:6px 8px;color:'+(waiting?'#b91c1c':'#15803d')+';font-weight:700;">'+(s.safeDate||'—')+'</td><td style="padding:6px 8px;"><button class="btn btn-sm" style="color:#ef4444" onclick="deleteSpray('+s.id+')">×</button></td></tr>';
+  }).join('');
+  box.innerHTML = warn + '<div class="card" style="margin-bottom:14px;"><div class="card-head"><h3>🧴 Spray safety · أمان الرش</h3></div><div style="padding:12px 14px;">'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">'
+    + '<div class="fg"><label>Date</label><input type="date" id="sp-date"></div>'
+    + '<div class="fg"><label>Product · المنتج</label><input id="sp-product" placeholder="e.g. copper"></div>'
+    + '<div class="fg"><label>Block</label><select id="sp-block">'+BLOCK_OPTS+'</select></div>'
+    + '<div class="fg"><label>Dose · الجرعة</label><input id="sp-dose" placeholder="e.g. 200 ml / 100 L"></div>'
+    + '<div class="fg"><label>Wait days · أيام الانتظار</label><input type="number" id="sp-phi" value="14" style="width:80px"></div>'
+    + '<button class="btn btn-primary" onclick="saveSpray()">Save spray</button>'
+    + '</div>'
+    + (list ? '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;"><thead><tr style="text-align:left;background:#f8fafc;"><th style="padding:6px 8px;">Date</th><th style="padding:6px 8px;">Product</th><th style="padding:6px 8px;">Block</th><th style="padding:6px 8px;">Dose</th><th style="padding:6px 8px;">Safe to pick</th><th></th></tr></thead><tbody>'+list+'</tbody></table>' : '<div class="empty">No sprays logged</div>')
+    + '</div></div>';
+}
+function saveSpray(){
+  ensureFarmExtras();
+  var date = document.getElementById('sp-date').value;
+  var product = document.getElementById('sp-product').value.trim();
+  if(!date || !product) return alert('Date and product are required');
+  var phi = parseInt(document.getElementById('sp-phi').value, 10) || 0;
+  D.sprays.push({id:Date.now(), date:date, product:product, block:document.getElementById('sp-block').value, dose:document.getElementById('sp-dose').value.trim(), phi:phi, safeDate:addDaysIso(date, phi)});
+  persist();
+}
+function deleteSpray(id){ D.sprays = (D.sprays||[]).filter(function(s){ return s.id!==id; }); persist(); }
+function renderFruitBoard(){
+  var box = document.getElementById('fruit-hold');
+  if(!box) return;
+  ensureFarmExtras();
+  var curSy = getSeasonYear(new Date().toISOString().slice(0,10));
+  var letters = ['B','D','E','F','A','C'];
+  var lines = letters.map(function(letter){
+    var counts = (D.fruitCounts||[]).filter(function(c){ return c.block===letter && getSeasonYear(c.date)===curSy; }).sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+    var latest = counts[0];
+    var trees = blockTrees(letter);
+    var expected = latest ? Math.round(trees * parseFloat(latest.perTree||0) * (parseFloat(latest.grams||150)/1000)) : 0;
+    var picked = (D.harvest||[]).filter(function(h){ return getSeasonYear(h.date)===curSy && blockLetter(h.block)===letter; }).reduce(function(s,h){ return s+parseFloat(h.kg||0); }, 0);
+    if(!latest && !picked) return '';
+    return '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:140px;"><div style="font-weight:700;">Block '+letter+'</div><div style="font-size:12px;color:#6b7280;">Expected '+(latest?expected.toLocaleString()+' kg':'—')+'</div><div style="font-size:12px;color:#15803d;">Picked '+Math.round(picked).toLocaleString()+' kg</div></div>';
+  }).join('');
+  var hist = (D.fruitCounts||[]).slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); }).slice(0,8).map(function(c){
+    return '<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:6px 8px;">'+c.date+'</td><td style="padding:6px 8px;">'+c.block+'</td><td style="padding:6px 8px;">'+c.perTree+' / tree</td><td style="padding:6px 8px;">'+(c.grams||150)+' g</td><td style="padding:6px 8px;">'+(c.sample||'—')+' trees</td><td><button class="btn btn-sm" style="color:#ef4444" onclick="deleteFruitCount('+c.id+')">×</button></td></tr>';
+  }).join('');
+  box.innerHTML = '<div class="card" style="margin-bottom:14px;"><div class="card-head"><h3>🍎 Fruit count · عد الثمار</h3></div><div style="padding:12px 14px;">'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'+lines+'</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">'
+    + '<div class="fg"><label>Date</label><input type="date" id="fc-date"></div>'
+    + '<div class="fg"><label>Block</label><select id="fc-block">'+BLOCK_OPTS+'</select></div>'
+    + '<div class="fg"><label>Fruit / tree · ثمرة/شجرة</label><input type="number" id="fc-per" placeholder="8" style="width:80px"></div>'
+    + '<div class="fg"><label>Grams each</label><input type="number" id="fc-g" value="150" style="width:80px"></div>'
+    + '<div class="fg"><label>Trees sampled</label><input type="number" id="fc-sample" placeholder="10" style="width:80px"></div>'
+    + '<button class="btn btn-primary" onclick="saveFruitCount()">Save count</button></div>'
+    + (hist ? '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'+hist+'</table>' : '')
+    + '<div style="font-size:11px;color:#6b7280;margin-top:6px;">Expected kg uses the block tree count × fruit per tree × grams. Default 150 g.</div>'
+    + '</div></div>';
+}
+function saveFruitCount(){
+  ensureFarmExtras();
+  var date = document.getElementById('fc-date').value;
+  var per = document.getElementById('fc-per').value;
+  var block = document.getElementById('fc-block').value;
+  if(!date || !per || block==='All') return alert('Date, one block, and fruit per tree are required');
+  D.fruitCounts.push({id:Date.now(), date:date, block:block, perTree:per, grams:document.getElementById('fc-g').value||150, sample:document.getElementById('fc-sample').value});
+  persist();
+}
+function deleteFruitCount(id){ D.fruitCounts = (D.fruitCounts||[]).filter(function(c){ return c.id!==id; }); persist(); }
+function renderFrostBoard(){
+  var box = document.getElementById('frost-body');
+  if(!box) return;
+  ensureFarmExtras();
+  var curSy = getSeasonYear(new Date().toISOString().slice(0,10));
+  var seasons = {};
+  (D.frosts||[]).forEach(function(f){
+    var sy = getSeasonYear(f.date)||0;
+    if(!seasons[sy]) seasons[sy]=[];
+    seasons[sy].push(f);
+  });
+  var html = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">'
+    + '<div class="fg"><label>Date</label><input type="date" id="fr-date"></div>'
+    + '<div class="fg"><label>Lowest °C</label><input type="number" id="fr-temp" placeholder="-2" style="width:80px"></div>'
+    + '<div class="fg"><label>Blocks</label><select id="fr-block">'+BLOCK_OPTS+'</select></div>'
+    + '<div class="fg"><label>Notes</label><input id="fr-notes" placeholder="covers used"></div>'
+    + '<button class="btn btn-primary" onclick="saveFrost()">Save frost</button></div>';
+  Object.keys(seasons).sort(function(a,b){ return Number(a)-Number(b); }).forEach(function(sy){
+    var rows = seasons[sy].slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
+    var isCur = parseInt(sy,10)===curSy;
+    var open = localStorage.getItem('fr_s_'+sy)==='1' || (localStorage.getItem('fr_s_'+sy)===null && isCur);
+    var low = rows.reduce(function(m,f){ var t=parseFloat(f.temp); return isNaN(t)?m:Math.min(m,t); }, 99);
+    html += '<div style="border:1px solid '+(isCur?'#fdba74':'#bbf7d0')+';border-radius:10px;margin-top:8px;overflow:hidden;">';
+    html += '<div onclick="toggleFrostSeason('+sy+')" style="padding:10px 12px;cursor:pointer;background:'+(isCur?'#fff7ed':'#f0fdf4')+';font-weight:700;">'+(open?'▼':'▶')+' Season '+sy+(isCur?' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;">Current</span>':'')+'<div style="font-size:12px;font-weight:500;color:#16a34a;">'+rows.length+' nights'+(low<99?' · lowest '+low+'°C':'')+'</div></div>';
+    if(open){
+      rows.forEach(function(f){
+        html += '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-top:1px solid #f3f4f6;font-size:13px;"><span>'+f.date+' · <b>'+f.temp+'°C</b> · Block '+f.block+(f.notes?' · '+f.notes:'')+'</span><button class="btn btn-sm" style="color:#ef4444" onclick="deleteFrost('+f.id+')">×</button></div>';
+      });
+    }
+    html += '</div>';
+  });
+  if(!(D.frosts||[]).length) html += '<div class="empty">No frost logged this farm yet</div>';
+  box.innerHTML = html;
+}
+function toggleFrostSeason(sy){
+  var key = 'fr_s_'+sy;
+  var open = localStorage.getItem(key)==='1' || (localStorage.getItem(key)===null && parseInt(sy,10)===getSeasonYear(new Date().toISOString().slice(0,10)));
+  localStorage.setItem(key, open ? '0' : '1');
+  renderFrostBoard();
+}
+function saveFrost(){
+  ensureFarmExtras();
+  var date = document.getElementById('fr-date').value;
+  var temp = document.getElementById('fr-temp').value;
+  if(!date || temp==='') return alert('Date and temperature are required');
+  D.frosts.push({id:Date.now(), date:date, temp:temp, block:document.getElementById('fr-block').value, notes:document.getElementById('fr-notes').value.trim()});
+  persist();
+}
+function deleteFrost(id){ D.frosts = (D.frosts||[]).filter(function(f){ return f.id!==id; }); persist(); }
+function renderToolBoard(){
+  var box = document.getElementById('tool-body');
+  if(!box) return;
+  ensureFarmExtras();
+  var today = new Date().toISOString().slice(0,10);
+  var html = '';
+  Object.keys(D.tools).forEach(function(key){
+    var t = D.tools[key];
+    var next = t.last ? addDaysIso(t.last, t.every||180) : '';
+    var late = next && next < today;
+    var dueSoon = next && !late && next <= addDaysIso(today, 14);
+    var color = late ? '#b91c1c' : dueSoon ? '#b45309' : '#15803d';
+    var label = !t.last ? 'Not serviced yet' : (late ? 'Service due' : 'Next '+next);
+    html += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0;border-bottom:1px solid #f3f4f6;">';
+    html += '<div style="flex:1;min-width:160px;"><b>'+t.name+'</b><div style="font-size:12px;color:'+color+';">'+label+'</div></div>';
+    html += '<input type="date" id="tool-'+key+'" value="'+(t.last||'')+'">';
+    html += '<button class="btn btn-sm" onclick="saveToolService(\''+key+'\')">Save service</button>';
+    html += '</div>';
+  });
+  box.innerHTML = html || '<div class="empty">No tools</div>';
+}
+function saveToolService(key){
+  ensureFarmExtras();
+  var el = document.getElementById('tool-'+key);
+  if(!D.tools[key] || !el || !el.value) return;
+  D.tools[key].last = el.value;
+  persist();
+}
+
 function logHarvest(){
   const date=document.getElementById('hv-date').value,kg=document.getElementById('hv-kg').value;
   if(!date||!kg)return alert('Please fill date and total kg');
+  var block = document.getElementById('hv-block').value;
+  var waits = spraysBlocking(block, date);
+  if(waits.length){
+    var msg = waits.map(function(s){ return s.product+' on '+s.block+' — safe after '+s.safeDate; }).join('\n');
+    if(!confirm('This pick is still inside a spray waiting period:\n'+msg+'\n\nSave the harvest anyway?')) return;
+  }
   var cat = document.getElementById('hv-category') ? document.getElementById('hv-category').value : 'unclassified';
+  var paidEl = document.getElementById('hv-paid');
   D.harvest.push({
     id:Date.now(),
     date,
     species:document.getElementById('hv-species').value,
-    block:document.getElementById('hv-block').value,
+    block:block,
     variety:document.getElementById('hv-variety').value,
     category: cat,
     kg, gradeA:document.getElementById('hv-a').value,
     gradeB:document.getElementById('hv-b').value,
     rejected:document.getElementById('hv-rej').value,
-    pickers:document.getElementById('hv-pickers').value
+    pickers:document.getElementById('hv-pickers').value,
+    buyer:document.getElementById('hv-buyer').value.trim(),
+    price:document.getElementById('hv-price').value,
+    paid: !!(paidEl && paidEl.checked)
   });
-  ['hv-block','hv-variety','hv-kg','hv-a','hv-b','hv-rej','hv-pickers'].forEach(id=>{var el=document.getElementById(id); if(el) el.value='';});
+  ['hv-block','hv-variety','hv-kg','hv-a','hv-b','hv-rej','hv-pickers','hv-buyer','hv-price'].forEach(id=>{var el=document.getElementById(id); if(el) el.value='';});
+  if(paidEl) paidEl.checked = false;
   var catEl = document.getElementById('hv-category'); if(catEl) catEl.value='unclassified';
   updateVarietyButtons();
   persist();
@@ -4990,6 +5248,9 @@ function setHarvestFilter(f){
 }
 function deleteHarvest(id){D.harvest=D.harvest.filter(h=>h.id!==id);persist();}
 function renderHarvest(){
+  ensureFarmExtras();
+  renderSprayBoard();
+  renderFruitBoard();
   (D.harvest||[]).forEach(function(h){ if(!h.category) h.category = 'unclassified'; });
 
   var now = new Date();
@@ -5014,6 +5275,8 @@ function renderHarvest(){
   var curPL = (summer * priceS) + (autumn * priceA) - curCosts;
   var hc = document.getElementById('h-costs'); if(hc) hc.textContent = curCosts.toLocaleString()+' DZD';
   var hp = document.getElementById('h-pl'); if(hp){ hp.textContent = (curPL>=0?'+':'')+Math.round(curPL).toLocaleString()+' DZD'; hp.style.color = curPL>=0?'#16a34a':'#ef4444'; }
+  var owedNow = moneyOwed(curList);
+  var ho = document.getElementById('h-owed'); if(ho){ ho.textContent = Math.round(owedNow).toLocaleString()+' DZD'; ho.style.color = owedNow>0?'#b45309':'#16a34a'; }
 
   const body = document.getElementById('harvest-seasons');
   if(!body) return;
@@ -5066,6 +5329,7 @@ function renderHarvest(){
     var costVal = function(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); };
     var sCosts = (D.costs||[]).filter(function(c){ return isInSeason(c.date, sy); }).reduce(function(s,c){ return s + costVal(c); }, 0);
     var sPL = (sumS * priceS) + (sumA * priceA) - sCosts;
+    var sOwed = moneyOwed(rows);
     html += '<div style="padding:10px 14px;background:#fafafa;border-radius:8px;margin-bottom:8px;">';
     html += '<div style="display:flex;gap:10px;flex-wrap:wrap;">';
     html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumKg.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Total yield</div></div>';
@@ -5073,20 +5337,20 @@ function renderHarvest(){
     html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sumA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🍂 Autumn</div></div>';
     html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:100px;"><div style="font-size:16px;font-weight:700;">'+sCosts.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">Costs</div></div>';
     html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:120px;"><div style="font-size:16px;font-weight:700;color:'+(sPL>=0?'#16a34a':'#ef4444')+';">'+(sPL>=0?'+':'')+sPL.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">P&L</div></div>';
+    html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;min-width:120px;"><div style="font-size:16px;font-weight:700;color:'+(sOwed>0?'#b45309':'#16a34a')+';">'+Math.round(sOwed).toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">Still owed · غير مدفوع</div></div>';
     html += '</div></div>';
 
-    html += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;"><thead><tr style="background:#f8fafc;text-align:left;"><th style="padding:8px;">Date</th><th style="padding:8px;">Category</th><th style="padding:8px;">Species</th><th style="padding:8px;">Block</th><th style="padding:8px;">Variety</th><th style="padding:8px;">Total kg</th><th style="padding:8px;">Grade A</th><th style="padding:8px;">Grade B</th><th style="padding:8px;">Rejected</th><th></th></tr></thead><tbody>';
+    html += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;"><thead><tr style="background:#f8fafc;text-align:left;"><th style="padding:8px;">Date</th><th style="padding:8px;">Category</th><th style="padding:8px;">Block</th><th style="padding:8px;">Variety</th><th style="padding:8px;">kg</th><th style="padding:8px;">Buyer</th><th style="padding:8px;">Due</th><th></th></tr></thead><tbody>';
     rows.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(function(h){
+      var due = harvestDue(h);
       html += '<tr style="border-bottom:1px solid #f3f4f6;">';
       html += '<td style="padding:8px;">'+(h.date||'—')+'</td>';
       html += '<td style="padding:8px;">'+catBadge(h.category)+'</td>';
-      html += '<td style="padding:8px;">'+(h.species||'—')+'</td>';
       html += '<td style="padding:8px;">'+(h.block||'—')+'</td>';
       html += '<td style="padding:8px;">'+(h.variety||'—')+'</td>';
       html += '<td style="padding:8px;"><strong>'+parseFloat(h.kg||0).toLocaleString()+'</strong></td>';
-      html += '<td style="padding:8px;color:#16a34a;">'+parseFloat(h.gradeA||0).toLocaleString()+'</td>';
-      html += '<td style="padding:8px;color:#d97706;">'+parseFloat(h.gradeB||0).toLocaleString()+'</td>';
-      html += '<td style="padding:8px;color:#ef4444;">'+parseFloat(h.rejected||0).toLocaleString()+'</td>';
+      html += '<td style="padding:8px;">'+(h.buyer||'—')+(h.price?'<div style="font-size:11px;color:#6b7280;">'+parseFloat(h.price).toLocaleString()+' DZD/kg</div>':'')+'</td>';
+      html += '<td style="padding:8px;">'+(due>0?'<span style="color:#b45309;font-weight:700;">'+Math.round(due).toLocaleString()+'</span>':'<span style="color:#16a34a;">'+(h.buyer?'Paid':'—')+'</span>')+' <button class="btn btn-sm" onclick="toggleHarvestPaid('+h.id+')">'+(h.paid?'↩':'✓')+'</button></td>';
       html += '<td style="padding:8px;"><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></td>';
       html += '</tr>';
     });
@@ -7667,7 +7931,10 @@ function editHarvest(id) {
     + editField('Grade A kg · الدرجة أ','gradeA',h.gradeA,'number')
     + editField('Grade B kg · الدرجة ب','gradeB',h.gradeB,'number')
     + editField('Rejected kg · المرفوض','rejected',h.rejected,'number')
-    + editField('Pickers · العمال','pickers',h.pickers);
+    + editField('Pickers · العمال','pickers',h.pickers)
+    + editField('Buyer · المشتري','buyer',h.buyer||'')
+    + editField('Price DZD/kg · السعر','price',h.price||'','number')
+    + '<div style="margin-bottom:12px"><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="ef-paid"'+(h.paid?' checked':'')+'> Paid · مدفوع</label></div>';
   showEditModal(html, function(){
     h.date = ef('date')||h.date;
     h.category = document.getElementById('ef-category') ? document.getElementById('ef-category').value : (h.category||'unclassified');
@@ -7677,6 +7944,9 @@ function editHarvest(id) {
     h.gradeB = ef('gradeB');
     h.rejected = ef('rejected');
     h.pickers = ef('pickers');
+    h.buyer = ef('buyer');
+    h.price = ef('price');
+    h.paid = !!(document.getElementById('ef-paid') && document.getElementById('ef-paid').checked);
     persist();
     if(typeof renderProfitCard === 'function') setTimeout(renderProfitCard, 50);
   });
@@ -8438,6 +8708,7 @@ function togglePruneLog(){
 
 function renderPruning() {
   renderEduProgram();
+  renderToolBoard();
   // Set default date to today if empty
   var dateEl = document.getElementById('prune-date');
   if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().split('T')[0];
