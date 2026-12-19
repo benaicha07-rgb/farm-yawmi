@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.22</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.23</div>
       </div>
     </div>
   </div>
@@ -5170,7 +5170,7 @@ function renderCosts(){
   });
 
   var html = '';
-  Object.keys(seasons).sort(function(a,b){ return b - a; }).forEach(function(sy){
+  Object.keys(seasons).sort(function(a,b){ return a - b; }).forEach(function(sy){
     var rows = seasons[sy];
     var sKey = 'cost_s_' + sy;
     var sOpen = localStorage.getItem(sKey) === '1';
