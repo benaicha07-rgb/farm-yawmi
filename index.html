@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.29</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.30</div>
       </div>
     </div>
   </div>
@@ -2506,6 +2506,7 @@ window._reloadData = function() {
       D.diag        = parsed.diag        || [];
       D.growth      = parsed.growth      || [];
       D.budgets     = parsed.budgets     || {};
+      D.seasonReviews = parsed.seasonReviews || {};
       D.pruning     = parsed.pruning     || [];
       D.sprays      = parsed.sprays      || [];
       D.frosts      = parsed.frosts      || [];
@@ -8349,14 +8350,18 @@ function renderCostsSummary() {
   var costs = D.costs||[];
   if(!costs.length){ el.innerHTML='<div class="empty">No cost entries yet.</div>'; return; }
   if(!D.budgets) D.budgets = {};
+  if(!D.seasonReviews) D.seasonReviews = {};
   var years = {};
   costs.forEach(function(c){
-    var yr = c.date ? c.date.slice(0,4) : 'Unknown';
+    var sy = getSeasonYear(c.date);
+    var yr = sy ? String(sy) : 'Unknown';
     if(!years[yr]) years[yr] = {};
     var cat = c.cat ? c.cat.split('·')[0].trim() : 'Other';
     if(!years[yr][cat]) years[yr][cat] = 0;
     years[yr][cat] += parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0);
   });
+  var curYear = String(getSeasonYear(new Date().toISOString().slice(0,10)));
+  if(!years[curYear]) years[curYear] = {};
   var catColors = {
     'Fertiliser':'#22c55e','Fertilising':'#22c55e','Pesticide':'#f97316','Irrigation':'#06b6d4',
     'Labour':'#8b5cf6','Equipment':'#f59e0b','Maintenance':'#64748b',
@@ -8373,33 +8378,42 @@ function renderCostsSummary() {
     'Medication':'أدوية','Monitoring':'مراقبة','Harvest':'حصاد',
     'Salary · الراتب':'رواتب','Utilities · مرافق':'مرافق'
   };
-  var curYear = new Date().getFullYear().toString();
   var html2 = '';
-  Object.keys(years).sort(function(a,b){ if(a===curYear)return -1; if(b===curYear)return 1; return b.localeCompare(a); }).forEach(function(yr){
+  Object.keys(years).sort(function(a,b){
+    var na = parseInt(a,10), nb = parseInt(b,10);
+    if(isNaN(na)) return 1;
+    if(isNaN(nb)) return -1;
+    return na - nb;
+  }).forEach(function(yr){
     var cats = years[yr];
     var total = Object.values(cats).reduce(function(s,v){return s+v;},0);
     var yrBudget = D.budgets[yr] || {};
     var totalBudget = Object.values(yrBudget).reduce(function(s,v){return s+(parseFloat(v)||0);},0);
-    var isCurrentYear = yr === curYear;
-    // Match year color to Tasks tab
-    var COST_YEAR_BORDER = ['#22c55e','#6366f1','#f97316','#8b5cf6','#06b6d4','#ec4899'];
-    var COST_YEAR_BG = ['#f0f9f0','#f0f4ff','#fff8f0','#f5f0ff','#f0fffc','#fff0f5'];
-    var allCostYears = Object.keys(years).sort();
-    var yrIdx2 = allCostYears.indexOf(yr);
-    var yrAccent = COST_YEAR_BORDER[yrIdx2 % COST_YEAR_BORDER.length];
-    var yrBgCol = COST_YEAR_BG[yrIdx2 % COST_YEAR_BG.length];
-    var yrCollapsed = (window._costYrCollapsed||{})[yr] || false;
-    html2 += '<div style="margin-bottom:20px;background:'+yrBgCol+';border-radius:10px;padding:14px;border-left:5px solid '+yrAccent+';">';
-    // --- Year header row (always visible, clickable) ---
-    html2 += '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;cursor:pointer;user-select:none;" onclick="_toggleCostYr(\''+yr+'\')">';
-    html2 += '<div style="display:flex;align-items:center;gap:6px;"><span style="color:'+yrAccent+';font-size:12px;">'+(yrCollapsed?'&#9658;':'&#9660;')+'</span><span style="font-weight:700;font-size:15px;color:'+yrAccent+';">'+( isCurrentYear?'📅 ':'')+yr+'</span></div>';
-    html2 += '<div style="display:flex;align-items:center;gap:10px;font-size:13px;">';
-    html2 += '<span style="color:var(--green);font-weight:700;">✅ Actual: '+Math.round(total).toLocaleString()+' DZD</span>';
+    var isCurrentYear = String(yr) === String(curYear);
+    var reviewed = !!(D.seasonReviews[yr] && D.seasonReviews[yr].closed);
+    var yrAccent = isCurrentYear ? '#c2410c' : '#15803d';
+    var yrBgCol = isCurrentYear ? '#fff7ed' : '#f0fdf4';
+    var yrBorder = isCurrentYear ? '#fdba74' : '#bbf7d0';
+    if(reviewed){ yrBgCol = '#f8fafc'; yrAccent = '#64748b'; yrBorder = '#cbd5e1'; }
+    if(!window._costYrCollapsed) window._costYrCollapsed = {};
+    if(window._costYrCollapsed[yr] === undefined) window._costYrCollapsed[yr] = true;
+    var yrCollapsed = window._costYrCollapsed[yr];
+    var range = isNaN(parseInt(yr,10)) ? '' : ('Nov '+(parseInt(yr,10)-1)+' – Oct '+yr);
+    var badge = isCurrentYear ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
+    var revBadge = reviewed ? ' <span style="background:#dcfce7;color:#166534;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Reviewed and closed · تمت المراجعة والإغلاق</span>' : '';
+    html2 += '<div style="margin-bottom:10px;background:'+yrBgCol+';border-radius:10px;padding:12px 14px;border:1px solid '+yrBorder+';">';
+    html2 += '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">';
+    html2 += '<div style="cursor:pointer;user-select:none;" onclick="_toggleCostYr(\''+yr+'\')">';
+    html2 += '<div style="font-weight:700;font-size:15px;color:'+yrAccent+';"><span style="margin-right:6px;">'+(yrCollapsed?'▶':'▼')+'</span>Season '+yr+badge+revBadge+'</div>';
+    html2 += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:2px;margin-left:18px;">'+range+(reviewed && D.seasonReviews[yr].date ? ' · closed '+D.seasonReviews[yr].date : '')+'</div></div>';
+    html2 += '<div style="display:flex;align-items:center;gap:10px;font-size:13px;flex-wrap:wrap;">';
+    html2 += '<span style="color:var(--green);font-weight:700;">Actual: '+Math.round(total).toLocaleString()+' DZD</span>';
     if(totalBudget>0){ var yrPct=Math.round(total/totalBudget*100); var yrOver=total>totalBudget;
-      html2 += '<span style="color:'+(yrOver?'#ef4444':'#6b7280')+';font-weight:600;">📊 '+Math.round(totalBudget).toLocaleString()+' DZD</span>';
+      html2 += '<span style="color:'+(yrOver?'#ef4444':'#6b7280')+';font-weight:600;">Budget '+Math.round(totalBudget).toLocaleString()+' DZD</span>';
       html2 += '<span style="font-weight:800;color:'+(yrOver?'#ef4444':'#22c55e')+';font-size:13px;">'+yrPct+'%'+(yrOver?' ⚠️':'')+' </span>';
     }
-    html2 += '</div></div>'; // end header row
+    html2 += '<button type="button" onclick="event.stopPropagation();toggleSeasonReview(\''+yr+'\')" style="border:1px solid '+(reviewed?'#86efac':'#fdba74')+';background:#fff;color:'+(reviewed?'#166534':'#c2410c')+';border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">'+(reviewed?'Reopen · إعادة الفتح':'Mark reviewed and closed')+'</button>';
+    html2 += '</div></div>';
     // --- Collapsible body ---
     if(!yrCollapsed){
       html2 += '<div style="margin-top:10px;">';
@@ -8901,6 +8915,7 @@ async function forceSyncFromFirebase() {
     D.diag       = remoteData.diag       || [];
     D.growth     = remoteData.growth     || [];
     D.budgets    = remoteData.budgets    || {};
+    D.seasonReviews = remoteData.seasonReviews || {};
     D.pruning    = remoteData.pruning    || [];
     // Force full UI re-render
     try { renderOverview(); } catch(e) {}
@@ -8973,6 +8988,16 @@ function setBudget(yr, cat, val) {
   var v = parseFloat(val)||0;
   if(v > 0) D.budgets[yr][cat] = v;
   else delete D.budgets[yr][cat];
+  persist();
+  renderCostsSummary();
+}
+function toggleSeasonReview(yr){
+  if(!D.seasonReviews) D.seasonReviews = {};
+  if(D.seasonReviews[yr] && D.seasonReviews[yr].closed){
+    delete D.seasonReviews[yr];
+  } else {
+    D.seasonReviews[yr] = {closed:true, date:new Date().toISOString().slice(0,10)};
+  }
   persist();
   renderCostsSummary();
 }
