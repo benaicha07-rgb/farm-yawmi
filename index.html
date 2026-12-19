@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.35</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.36</div>
       </div>
     </div>
   </div>
@@ -1702,8 +1702,20 @@ function loadLeafletIfNeeded(cb){
         <label>Notes · ملاحظات</label>
         <input type="text" id="prune-notes" placeholder="e.g. Removed dead wood, opened canopy · إزالة الأخشاب الميتة" style="width:100%">
       </div>
+      <div class="fg" style="flex:1;min-width:150px">
+        <label>Before · قبل</label>
+        <input type="file" id="prune-before" accept="image/*" capture="environment" style="display:none" onchange="setPruneShot('before', this)">
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('prune-before').click()">📷 Take / upload</button>
+        <div id="prune-before-prev" style="margin-top:6px;"></div>
+      </div>
+      <div class="fg" style="flex:1;min-width:150px">
+        <label>After · بعد</label>
+        <input type="file" id="prune-after" accept="image/*" capture="environment" style="display:none" onchange="setPruneShot('after', this)">
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('prune-after').click()">📷 Take / upload</button>
+        <div id="prune-after-prev" style="margin-top:6px;"></div>
+      </div>
       <div class="fg" style="flex:0;align-self:flex-end">
-        <button class="btn btn-green" onclick="savePruning()">💾 Save · حفظ</button>
+        <button class="btn btn-green" id="prune-save-btn" onclick="savePruning()">💾 Save · حفظ</button>
       </div>
     </div>
     <div id="pruning-summary" style="margin-bottom:14px;padding:0 14px;"></div>
@@ -8757,6 +8769,74 @@ var PRUNE_TYPE_COLORS = {
   'Summer · صيفي':    '#06b6d4'
 };
 
+var _pruneShots = {before:'', after:''};
+var _pruneEditId = null;
+function setPruneShot(which, input){
+  var file = input.files && input.files[0];
+  input.value = '';
+  if(!file) return;
+  compressImageFile(file, function(dataUrl){
+    if(!dataUrl) return;
+    _pruneShots[which] = dataUrl;
+    paintPruneShot(which);
+  });
+}
+function paintPruneShot(which){
+  var el = document.getElementById('prune-'+which+'-prev');
+  if(!el) return;
+  if(!_pruneShots[which]){ el.innerHTML = ''; return; }
+  el.innerHTML = '<img src="'+_pruneShots[which]+'" style="height:72px;border-radius:8px;display:block;">'
+    + '<button type="button" onclick="clearPruneShot(\''+which+'\')" style="margin-top:4px;border:none;background:none;color:#ef4444;cursor:pointer;font-size:12px;">Remove · إزالة</button>';
+}
+function clearPruneShot(which){
+  _pruneShots[which] = '';
+  paintPruneShot(which);
+}
+function resetPruneForm(){
+  _pruneShots = {before:'', after:''};
+  _pruneEditId = null;
+  paintPruneShot('before');
+  paintPruneShot('after');
+  var btn = document.getElementById('prune-save-btn');
+  if(btn) btn.textContent = '💾 Save · حفظ';
+  var notes = document.getElementById('prune-notes');
+  if(notes) notes.value = '';
+}
+function addPruneShot(id, which){
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.setAttribute('capture', 'environment');
+  input.onchange = function(){
+    var file = input.files && input.files[0];
+    if(!file) return;
+    compressImageFile(file, function(dataUrl){
+      if(!dataUrl) return;
+      var p = (D.pruning||[]).find(function(x){ return x.id === id; });
+      if(!p) return;
+      p[which] = dataUrl;
+      try { save(); } catch(e){ alert('Photo is too large to save. Try again.'); return; }
+      renderPruning();
+    });
+  };
+  input.click();
+}
+function viewPrunePhotos(id){
+  var p = (D.pruning||[]).find(function(x){ return x.id === id; });
+  if(!p) return;
+  var old = document.getElementById('prune-photo-view');
+  if(old) old.remove();
+  var box = document.createElement('div');
+  box.id = 'prune-photo-view';
+  box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:10060;display:flex;align-items:center;justify-content:center;gap:16px;padding:20px;flex-wrap:wrap;overflow:auto;';
+  box.onclick = function(){ box.remove(); };
+  function pane(src, label){
+    if(!src) return '<div style="color:#fff;min-width:180px;text-align:center;"><div style="font-weight:700;margin-bottom:8px;">'+label+'</div><div style="opacity:.7;">No photo</div></div>';
+    return '<div style="max-width:46vw;min-width:220px;text-align:center;" onclick="event.stopPropagation()"><div style="color:#fff;font-weight:700;margin-bottom:8px;">'+label+'</div><img src="'+src+'" style="max-width:100%;max-height:78vh;border-radius:10px;"></div>';
+  }
+  box.innerHTML = pane(p.before, 'Before · قبل') + pane(p.after, 'After · بعد');
+  document.body.appendChild(box);
+}
 function savePruning() {
   var species = document.getElementById('prune-species').value;
   var date    = document.getElementById('prune-date').value;
@@ -8766,10 +8846,25 @@ function savePruning() {
   if (!date)    { alert('Please select a date · اختر التاريخ'); return; }
   if (!D.pruning) D.pruning = [];
   var block = document.getElementById('prune-block') ? document.getElementById('prune-block').value : '';
-  D.pruning.push({ id: Date.now(), species: species, date: date, type: type, block: block, notes: notes });
+  var entry = { species: species, date: date, type: type, block: block, notes: notes, before: _pruneShots.before || '', after: _pruneShots.after || '' };
+  if(_pruneEditId){
+    var existing = D.pruning.find(function(x){ return x.id === _pruneEditId; });
+    if(existing){
+      entry.id = existing.id;
+      var idx = D.pruning.indexOf(existing);
+      D.pruning[idx] = entry;
+    } else {
+      entry.id = Date.now();
+      D.pruning.push(entry);
+    }
+  } else {
+    entry.id = Date.now();
+    D.pruning.push(entry);
+  }
   D.pruning.sort(function(a,b){ return b.date.localeCompare(a.date); });
-  save();
-  document.getElementById('prune-notes').value = '';
+  try { save(); }
+  catch(e){ alert('Could not save the photos. They may be too large.'); return; }
+  resetPruneForm();
   renderPruning();
 }
 
@@ -8781,9 +8876,17 @@ function editPruning(id){
   document.getElementById('prune-type').value = p.type || '';
   if(document.getElementById('prune-block')) document.getElementById('prune-block').value = p.block || '';
   document.getElementById('prune-notes').value = p.notes || '';
-  D.pruning = D.pruning.filter(function(x){ return x.id !== id; });
+  _pruneEditId = p.id;
+  _pruneShots = {before: p.before || '', after: p.after || ''};
+  paintPruneShot('before');
+  paintPruneShot('after');
+  var btn = document.getElementById('prune-save-btn');
+  if(btn) btn.textContent = '💾 Update · تحديث';
+  var body = document.getElementById('prune-log-body');
+  if(body) body.style.display = 'block';
+  var arrow = document.getElementById('prune-log-arrow');
+  if(arrow) arrow.textContent = '▼';
   document.getElementById('prune-species').scrollIntoView({behavior:'smooth'});
-  showToast('Editing pruning entry — update fields and click Save');
 }
 
 function deletePruning(id) {
@@ -8998,6 +9101,14 @@ function renderPruning() {
       html += '<button onclick="deletePruning(' + p.id + ')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px" title="Delete">×</button>';
       html += '</td>';
       html += '</tr>';
+      html += '<tr style="border-bottom:1px solid var(--border);"><td colspan="5" style="padding:4px 10px 10px;">';
+      html += '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">';
+      if(p.before) html += '<img src="'+p.before+'" onclick="viewPrunePhotos('+p.id+')" style="height:64px;border-radius:8px;cursor:pointer;border:2px solid #fdba74;" title="Before">';
+      else html += '<button type="button" onclick="addPruneShot('+p.id+',\'before\')" style="height:64px;min-width:92px;border:1px dashed #fdba74;background:#fff7ed;border-radius:8px;cursor:pointer;font-size:12px;">+ Before · قبل</button>';
+      if(p.after) html += '<img src="'+p.after+'" onclick="viewPrunePhotos('+p.id+')" style="height:64px;border-radius:8px;cursor:pointer;border:2px solid #86efac;" title="After">';
+      else html += '<button type="button" onclick="addPruneShot('+p.id+',\'after\')" style="height:64px;min-width:92px;border:1px dashed #86efac;background:#f0fdf4;border-radius:8px;cursor:pointer;font-size:12px;">+ After · بعد</button>';
+      if(p.before || p.after) html += '<button type="button" onclick="viewPrunePhotos('+p.id+')" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:6px 8px;cursor:pointer;font-size:12px;">Compare · قارن</button>';
+      html += '</div></td></tr>';
     });
     html += '</tbody></table></div>';
   });
