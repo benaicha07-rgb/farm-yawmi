@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.26</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.27</div>
       </div>
     </div>
   </div>
@@ -1463,7 +1463,7 @@ function loadLeafletIfNeeded(cb){
     </div>
 
     <!-- Bills table -->
-    <div id="util-bills-table" style="max-height:320px;overflow-y:auto;"></div>
+    <div id="util-bills-table"></div>
   </div>
 </div>
 
@@ -5890,76 +5890,76 @@ function renderUtilitiesCard() {
 function renderUtilityBills() {
   var el = document.getElementById('util-bills-table');
   if(!el) return;
-  var bills = (D.utilities||[]).slice().sort(function(a,b){ return b.periodFrom.localeCompare(a.periodFrom); });
-  if(!bills.length) { el.innerHTML='<div class="empty" style="font-size:12px;">No utility bills yet</div>'; return; }
+  var bills = (D.utilities||[]).slice();
+  if(!bills.length) { el.innerHTML='<div class="empty" style="font-size:12px;">No bills yet · لا فواتير</div>'; return; }
   var typeIcons={electricity:'⚡',gas:'🔥',water:'💧',other:'📋'};
   var typeLabels={electricity:'Electricity',gas:'Gas',water:'Bridge Water · مياه السد',other:'Other'};
   var today=new Date().toISOString().split('T')[0];
-  var QUARTER_NAMES=['','Q1 · Jan–Mar','Q2 · Apr–Jun','Q3 · Jul–Sep','Q4 · Oct–Dec'];
-  var groups={};
-  var allYears=[];
-  bills.forEach(function(b){ var yr=b.periodFrom?b.periodFrom.slice(0,4):'Unknown'; if(allYears.indexOf(yr)<0) allYears.push(yr); });
-  allYears.sort();
-  var YB=['#22c55e','#6366f1','#f97316','#8b5cf6','#06b6d4','#ec4899'];
-  var YC=['#f0f9f0','#f0f4ff','#fff8f0','#f5f0ff','#f0fffc','#fff0f5'];
+  var curSy = getSeasonYear(today);
+  var seasons = {};
   bills.forEach(function(b){
-    var yr=b.periodFrom?b.periodFrom.slice(0,4):'Unknown';
-    var mo=b.periodFrom?parseInt(b.periodFrom.slice(5,7)):1;
-    var q=Math.ceil(mo/3); var key=yr+'-Q'+q;
-    var yi=allYears.indexOf(yr);
-    if(!groups[key]) groups[key]={yr:yr,q:q,label:yr+' — '+QUARTER_NAMES[q],bills:[],total:0,color:YB[yi%YB.length],bg:YC[yi%YC.length]};
-    groups[key].bills.push(b);
-    groups[key].total+=parseFloat(b.amount||0);
+    var sy = getSeasonYear(utilityCostDate(b)) || 0;
+    if(!seasons[sy]) seasons[sy] = [];
+    seasons[sy].push(b);
   });
   var html2='';
-  Object.keys(groups).sort().reverse().forEach(function(key){
-    var grp=groups[key];
-    var unpaid=grp.bills.filter(function(b){return b.status!=='paid';}).length;
-    var qc=grp.color; var qbg=grp.bg;
-    html2+='<div style="margin-bottom:10px;">';
-    html2+='<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:'+qbg+';border-left:4px solid '+qc+';border-radius:8px;cursor:pointer;margin-bottom:4px;" onclick="toggleEl(&apos;util-q-'+key+'&apos;)">';
-    html2+='<div style="font-size:12px;font-weight:700;color:'+qc+';">'+grp.label+'</div>';
-    html2+='<div style="display:flex;align-items:center;gap:10px;">';
-    html2+='<span style="font-size:12px;font-weight:700;color:'+qc+';">'+Math.round(grp.total).toLocaleString()+' DZD</span>';
-    if(unpaid) html2+='<span style="font-size:10px;background:#fef3c7;color:#92400e;border-radius:8px;padding:1px 7px;">'+unpaid+' unpaid</span>';
-    html2+='<span style="font-size:10px;color:'+qc+';">▼</span></div></div>';
-    html2+='<div id="util-q-'+key+'" style="display:none;">';
-    html2+='<table style="width:100%;border-collapse:collapse;font-size:12px;">';
-    html2+='<thead><tr style="background:#f9fafb;">'
-      +'<th style="padding:5px 8px;text-align:left;font-weight:600;color:var(--text2);">Type</th>'
-      +'<th style="padding:5px 8px;text-align:left;font-weight:600;color:var(--text2);">Period</th>'
-      +'<th style="padding:5px 8px;text-align:left;font-weight:600;color:var(--text2);">Index</th>'
-      +'<th style="padding:5px 8px;text-align:right;font-weight:600;color:var(--text2);">Amount</th>'
-      +'<th style="padding:5px 8px;text-align:center;font-weight:600;color:var(--text2);">Due</th>'
-      +'<th style="padding:5px 8px;text-align:center;font-weight:600;color:var(--text2);">Status</th>'
-      +'<th style="padding:5px 8px;text-align:left;font-weight:600;color:var(--text2);">Notes</th>'
-      +'<th style="padding:5px 8px;"></th>'
-      +'</tr></thead><tbody>';
-    grp.bills.forEach(function(b){
-      var icon=typeIcons[b.type]||'📋'; var lbl=typeLabels[b.type]||b.type;
-      var isPaid=b.status==='paid'; var isOverdue=!isPaid&&b.due&&b.due<today;
-      var sBg=isPaid?'#dcfce7':isOverdue?'#fee2e2':'#fef3c7';
-      var sCol=isPaid?'#15803d':isOverdue?'#b91c1c':'#92400e';
-      var sLbl=isPaid?'✅ Paid':isOverdue?'🔴 Overdue':'⏳ Unpaid';
-      var rowBg=isOverdue?'background:#fff7f7;':'';
-      html2+='<tr style="border-bottom:1px solid var(--border);'+rowBg+'">'
-        +'<td style="padding:6px 8px;font-weight:600;">'+icon+' '+lbl+'</td>'
-        +'<td style="padding:6px 8px;color:var(--text2);">'+(b.periodFrom?new Date(b.periodFrom+'-01').toLocaleDateString('en-GB',{month:'short',year:'2-digit'}):'—')+(b.periodTo&&b.periodTo!==b.periodFrom?' → '+(b.periodTo?new Date(b.periodTo+'-01').toLocaleDateString('en-GB',{month:'short',year:'2-digit'}):''):'')+'</td>'
-        +'<td style="padding:6px 8px;font-size:11px;color:var(--text3);">'+(b.idxOld?b.idxOld+' → <b style="color:var(--green)">'+b.idxNew+'</b>'+(b.consumption?' ('+b.consumption+')':''):'—')+'</td>'
-        +'<td style="padding:6px 8px;text-align:right;font-weight:700;color:var(--green);">'+(b.amount?Math.round(parseFloat(b.amount)).toLocaleString()+' DZD':'—')+'</td>'
-        +'<td style="padding:6px 8px;text-align:center;color:var(--text2);font-size:11px;">'+(b.due||'—')+'</td>'
-        +'<td style="padding:6px 8px;text-align:center;"><span style="background:'+sBg+';color:'+sCol+';border-radius:10px;padding:2px 7px;font-size:10px;font-weight:600;white-space:nowrap;">'+sLbl+'</span></td>'
-        +'<td style="padding:6px 8px;color:var(--text3);font-size:11px;">'+(b.notes||'')+'</td>'
-        +'<td style="padding:6px 8px;"><div style="display:flex;gap:4px;align-items:center;">'
-          +'<button onclick="openUtilEditModal('+b.id+')" style="border:none;background:none;cursor:pointer;color:var(--green);font-size:13px;" title="Edit">✏️</button>'
-          +(utilThumbHtml(b))
-          +'<button onclick="toggleUtilityStatus('+b.id+')" style="border:none;background:none;cursor:pointer;color:#6366f1;font-size:11px;font-weight:700;" title="Toggle paid/unpaid">'+(isPaid?'↩':'✓')+'</button>'
-          +'<button onclick="deleteUtilityBill('+b.id+')" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:14px;" title="Delete">×</button>'
-        +'</div></td></tr>';
-    });
-    html2+='</tbody></table></div></div>';
+  Object.keys(seasons).sort(function(a,b){ return Number(a)-Number(b); }).forEach(function(sy){
+    var rows = seasons[sy].slice().sort(function(a,b){ return utilityCostDate(a).localeCompare(utilityCostDate(b)); });
+    var isCur = parseInt(sy,10) === curSy;
+    var sKey = 'util_s_' + sy;
+    var sOpen = localStorage.getItem(sKey) === '1';
+    var sum = rows.reduce(function(s,b){ return s + (parseFloat(b.amount)||0); }, 0);
+    var unpaid = rows.filter(function(b){ return b.status!=='paid'; }).length;
+    var bg = isCur ? '#fff7ed' : '#f0fdf4';
+    var border = isCur ? '#fdba74' : '#bbf7d0';
+    var range = sy && sy !== '0' ? ('Nov '+(parseInt(sy,10)-1)+' – Oct '+sy) : 'No date';
+    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
+    html2 += '<div style="border:1px solid '+border+';border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">';
+    html2 += '<div onclick="toggleUtilSeason(\''+sKey+'\')" style="background:'+bg+';padding:12px 14px;cursor:pointer;font-weight:700;">';
+    html2 += '<span style="margin-right:8px;">'+(sOpen?'▼':'▶')+'</span>Season '+sy+badge;
+    html2 += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:3px;margin-left:22px;">'+range+' · '+Math.round(sum).toLocaleString()+' DZD · '+rows.length+' bills'+(unpaid?' · '+unpaid+' unpaid':'')+'</div>';
+    html2 += '</div>';
+    if(sOpen){
+      html2+='<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+      html2+='<thead><tr style="background:#f9fafb;">'
+        +'<th style="padding:5px 8px;text-align:left;">Type</th>'
+        +'<th style="padding:5px 8px;text-align:left;">Period</th>'
+        +'<th style="padding:5px 8px;text-align:left;">Index</th>'
+        +'<th style="padding:5px 8px;text-align:right;">Amount</th>'
+        +'<th style="padding:5px 8px;text-align:center;">Due</th>'
+        +'<th style="padding:5px 8px;text-align:center;">Status</th>'
+        +'<th style="padding:5px 8px;text-align:left;">Notes</th>'
+        +'<th style="padding:5px 8px;"></th></tr></thead><tbody>';
+      rows.forEach(function(b){
+        var icon=typeIcons[b.type]||'📋'; var lbl=typeLabels[b.type]||b.type;
+        var isPaid=b.status==='paid'; var isOverdue=!isPaid&&b.due&&b.due<today;
+        var sBg=isPaid?'#dcfce7':isOverdue?'#fee2e2':'#fef3c7';
+        var sCol=isPaid?'#15803d':isOverdue?'#b91c1c':'#92400e';
+        var sLbl=isPaid?'✅ Paid':isOverdue?'🔴 Overdue':'⏳ Unpaid';
+        html2+='<tr style="border-bottom:1px solid var(--border);">'
+          +'<td style="padding:6px 8px;font-weight:600;">'+icon+' '+lbl+'</td>'
+          +'<td style="padding:6px 8px;color:var(--text2);">'+(b.periodFrom?new Date(b.periodFrom+'-01').toLocaleDateString('en-GB',{month:'short',year:'2-digit'}):'—')+(b.periodTo&&b.periodTo!==b.periodFrom?' → '+(b.periodTo?new Date(b.periodTo+'-01').toLocaleDateString('en-GB',{month:'short',year:'2-digit'}):''):'')+'</td>'
+          +'<td style="padding:6px 8px;font-size:11px;color:var(--text3);">'+(b.idxOld?b.idxOld+' → <b style="color:var(--green)">'+b.idxNew+'</b>'+(b.consumption?' ('+b.consumption+')':''):'—')+'</td>'
+          +'<td style="padding:6px 8px;text-align:right;font-weight:700;color:var(--green);">'+(b.amount?Math.round(parseFloat(b.amount)).toLocaleString()+' DZD':'—')+'</td>'
+          +'<td style="padding:6px 8px;text-align:center;color:var(--text2);font-size:11px;">'+(b.due||'—')+'</td>'
+          +'<td style="padding:6px 8px;text-align:center;"><span style="background:'+sBg+';color:'+sCol+';border-radius:10px;padding:2px 7px;font-size:10px;font-weight:600;white-space:nowrap;">'+sLbl+'</span></td>'
+          +'<td style="padding:6px 8px;color:var(--text3);font-size:11px;">'+(b.notes||'')+'</td>'
+          +'<td style="padding:6px 8px;"><div style="display:flex;gap:4px;align-items:center;">'
+            +'<button type="button" onclick="openUtilEditModal('+b.id+')" style="border:none;background:none;cursor:pointer;color:var(--green);font-size:13px;" title="Edit">✏️</button>'
+            +(utilThumbHtml(b))
+            +'<button type="button" onclick="toggleUtilityStatus('+b.id+')" style="border:none;background:none;cursor:pointer;color:#6366f1;font-size:11px;font-weight:700;">'+(isPaid?'↩':'✓')+'</button>'
+            +'<button type="button" onclick="deleteUtilityBill('+b.id+')" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:14px;">×</button>'
+          +'</div></td></tr>';
+      });
+      html2+='</tbody></table>';
+    }
+    html2 += '</div>';
   });
   el.innerHTML=html2;
+}
+function toggleUtilSeason(key){
+  localStorage.setItem(key, localStorage.getItem(key)==='1' ? '0' : '1');
+  renderUtilityBills();
 }
 
 function utilThumbHtml(b){
@@ -6143,7 +6143,45 @@ function calcUtilConsumption() {
   }
 }
 
-function saveUtilityBill(id) {
+var _pendingUtilFiles = {facture:[], receipt:[]};
+function compressImageFile(file, cb){
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    var max = 1100, w = img.width, h = img.height;
+    if(w > max || h > max){
+      if(w >= h){ h = Math.round(h * max / w); w = max; }
+      else { w = Math.round(w * max / h); h = max; }
+    }
+    var canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    cb(canvas.toDataURL('image/jpeg', 0.7));
+  };
+  img.onerror = function(){
+    URL.revokeObjectURL(url);
+    var fr = new FileReader();
+    fr.onload = function(e){ cb(e.target.result); };
+    fr.onerror = function(){ cb(''); };
+    fr.readAsDataURL(file);
+  };
+  img.src = url;
+}
+function readCompressed(files, cb){
+  var list = files || [];
+  if(!list.length){ cb([]); return; }
+  var out = new Array(list.length), left = list.length;
+  list.forEach(function(file, i){
+    compressImageFile(file, function(data){
+      out[i] = data;
+      if(--left === 0) cb(out.filter(Boolean));
+    });
+  });
+}
+function saveUtilityBill() {
+  var editEl = document.getElementById('util-edit-id');
+  var id = editEl && editEl.value ? parseInt(editEl.value, 10) : null;
   var type = document.getElementById('util-type').value;
   var periodFrom = document.getElementById('util-period-from').value;
   var periodTo = document.getElementById('util-period-to').value;
@@ -6153,6 +6191,7 @@ function saveUtilityBill(id) {
   var notes = document.getElementById('util-notes').value.trim();
   if(!periodFrom || !amount) { showToast('Please fill period and amount'); return; }
   if(!D.utilities) D.utilities = [];
+  showToast('Saving… · جاري الحفظ');
   var idxOld = document.getElementById('util-idx-old').value;
   var idxNew = document.getElementById('util-idx-new').value;
   var consumption = (idxOld&&idxNew&&parseFloat(idxNew)>=parseFloat(idxOld)) ? (parseFloat(idxNew)-parseFloat(idxOld)).toFixed(0) : '';
@@ -6160,50 +6199,38 @@ function saveUtilityBill(id) {
   var existingBill = id ? (D.utilities||[]).find(function(b){ return b.id===id; }) : null;
   entry.factureImgs = existingBill ? utilImgs(existingBill, 'facture') : [];
   entry.receiptImgs = existingBill ? utilImgs(existingBill, 'receipt') : [];
-  var factureFile = document.getElementById('util-facture');
-  var receiptFile = document.getElementById('util-receipt');
-  function readFiles(fileList, cb){
-    var files = Array.prototype.slice.call(fileList || []);
-    if(!files.length){ cb([]); return; }
-    var out = new Array(files.length), left = files.length;
-    files.forEach(function(file, i){
-      var fr = new FileReader();
-      fr.onload = function(e){ out[i] = e.target.result; if(--left===0) cb(out); };
-      fr.readAsDataURL(file);
-    });
-  }
-  function doSaveBill() {
-    if(id) {
-      var sidx = D.utilities.findIndex(function(b){ return b.id===id; });
-      if(sidx>=0) D.utilities[sidx] = entry;
-      else D.utilities.push(entry);
-    } else {
-      D.utilities.push(entry);
-    }
-    syncPaidUtilityCosts();
-    renderUtilitiesCard();
-    document.getElementById('util-amount').value='';
-    document.getElementById('util-due').value='';
-    document.getElementById('util-notes').value='';
-    document.getElementById('util-status').value='unpaid';
-    document.getElementById('util-idx-old').value='';
-    document.getElementById('util-idx-new').value='';
-    document.getElementById('util-consumption').value='';
-    var fi=document.getElementById('util-facture'); if(fi) fi.value='';
-    var ri=document.getElementById('util-receipt'); if(ri) ri.value='';
-    var fp=document.getElementById('util-facture-prev'); if(fp) fp.innerHTML='';
-    var rp=document.getElementById('util-receipt-prev'); if(rp) rp.innerHTML='';
-    var eid2=document.getElementById('util-edit-id'); if(eid2) eid2.value='';
-    if(typeof renderCosts === 'function') renderCosts();
-    showToast('🧾 Bill saved · تم الحفظ');
-  }
-  readFiles(factureFile && factureFile.files, function(imgs){
+  readCompressed(_pendingUtilFiles.facture.slice(), function(imgs){
     entry.factureImgs = entry.factureImgs.concat(imgs);
-    readFiles(receiptFile && receiptFile.files, function(imgs2){
+    readCompressed(_pendingUtilFiles.receipt.slice(), function(imgs2){
       entry.receiptImgs = entry.receiptImgs.concat(imgs2);
-      delete entry.factureImg;
-      delete entry.receiptImg;
-      doSaveBill();
+      try {
+        if(id) {
+          var sidx = D.utilities.findIndex(function(b){ return b.id===id; });
+          if(sidx>=0) D.utilities[sidx] = entry;
+          else D.utilities.push(entry);
+        } else D.utilities.push(entry);
+        syncPaidUtilityCosts();
+        _pendingUtilFiles = {facture:[], receipt:[]};
+        document.getElementById('util-amount').value='';
+        document.getElementById('util-due').value='';
+        document.getElementById('util-notes').value='';
+        document.getElementById('util-status').value='unpaid';
+        document.getElementById('util-idx-old').value='';
+        document.getElementById('util-idx-new').value='';
+        document.getElementById('util-consumption').value='';
+        if(editEl) editEl.value='';
+        var fp=document.getElementById('util-facture-prev'); if(fp) fp.innerHTML='';
+        var rp=document.getElementById('util-receipt-prev'); if(rp) rp.innerHTML='';
+        renderUtilitiesCard();
+        if(typeof renderCosts === 'function') renderCosts();
+        var sy = getSeasonYear(utilityCostDate(entry));
+        localStorage.setItem('util_s_'+sy, '1');
+        renderUtilityBills();
+        showToast('🧾 Bill saved · تم الحفظ');
+      } catch(err) {
+        console.error(err);
+        showToast('Could not save the photos. Try fewer or smaller images.');
+      }
     });
   });
 }
@@ -6250,20 +6277,45 @@ function paintSavedThumbs(prevId, b, type){
     box.appendChild(wrap);
   });
 }
-function previewUtilFiles(inputId, prevId){
-  var input = document.getElementById(inputId);
+function openLooseImg(url){
+  var lb=document.createElement('div');
+  lb.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10001;display:flex;align-items:center;justify-content:center;';
+  var img=document.createElement('img');
+  img.src=url;
+  img.style.cssText='max-width:90vw;max-height:85vh;border-radius:8px;cursor:zoom-out;';
+  lb.appendChild(img);
+  lb.onclick=function(){ lb.remove(); };
+  document.body.appendChild(lb);
+}
+function paintPending(kind, prevId){
   var box = document.getElementById(prevId);
-  if(!input || !box) return;
+  if(!box) return;
   box.innerHTML = '';
-  Array.prototype.forEach.call(input.files||[], function(file){
+  (_pendingUtilFiles[kind]||[]).forEach(function(file, i){
     var url = URL.createObjectURL(file);
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;display:inline-block;';
     var img = document.createElement('img');
     img.src = url;
-    img.title = file.name;
     img.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid #e5e7eb;';
-    img.onclick = function(){ window.open(url, '_blank'); };
-    box.appendChild(img);
+    img.onclick = function(){ openLooseImg(url); };
+    var x = document.createElement('span');
+    x.textContent = '×';
+    x.title = 'Remove';
+    x.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;font-size:11px;text-align:center;cursor:pointer;';
+    x.onclick = function(e){ e.stopPropagation(); _pendingUtilFiles[kind].splice(i,1); paintPending(kind, prevId); };
+    wrap.appendChild(img); wrap.appendChild(x);
+    box.appendChild(wrap);
   });
+}
+function previewUtilFiles(inputId, prevId){
+  var input = document.getElementById(inputId);
+  if(!input) return;
+  var kind = inputId === 'util-facture' ? 'facture' : 'receipt';
+  if(!_pendingUtilFiles[kind]) _pendingUtilFiles[kind] = [];
+  Array.prototype.forEach.call(input.files||[], function(file){ _pendingUtilFiles[kind].push(file); });
+  input.value = '';
+  paintPending(kind, prevId);
 }
 function deleteUtilImg(id, type, index) {
   var b = (D.utilities||[]).find(function(x){ return x.id===id; });
