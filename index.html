@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.34</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.35</div>
       </div>
     </div>
   </div>
@@ -1822,7 +1822,9 @@ function loadLeafletIfNeeded(cb){
           <span style="font-size:20px">🤖</span>
           <span style="font-weight:700;color:var(--green);font-size:15px">Pruning Advice · نصيحة التقليم</span>
         </div>
-        <div id="ai-prune-text" style="font-size:14px;line-height:1.9;color:var(--text1);white-space:pre-wrap"></div>
+        <canvas id="ai-prune-marked" style="display:none;max-width:100%;height:auto;border-radius:10px;margin-bottom:8px;background:#fff;"></canvas>
+        <div id="ai-prune-legend" style="display:none;font-size:12px;color:#166534;margin-bottom:10px;">🔴 Cut this branch · اقطع هنا &nbsp; 🟢 Keep this branch · أبقِ هنا. The marks are a guide on your photo. Look at the real branch before you cut.</div>
+        <div id="ai-prune-text" style="font-size:14px;line-height:1.9;color:var(--text1);"></div>
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid #bbf7d0;display:flex;gap:8px;flex-wrap:wrap">
           <button onclick="saveAdviceAsNote()" class="btn btn-sm" style="background:var(--green);color:#fff">📝 Save as note · احفظ كملاحظة</button>
           <button onclick="savePruningFromAdvice()" class="btn btn-sm" style="background:#8b5cf6;color:#fff">✂️ Log pruning · سجل التقليم</button>
@@ -8590,6 +8592,80 @@ function previewPrunePhoto(input) {
   reader.readAsDataURL(file);
 }
 
+function splitPruneMarks(text){
+  var src = String(text || '');
+  var idx = src.indexOf('MARKS_JSON');
+  if(idx < 0) return {advice: src.trim(), marks: []};
+  var advice = src.slice(0, idx).trim();
+  var raw = src.slice(idx).replace(/^MARKS_JSON\s*:?/, '');
+  var m = raw.match(/\{[\s\S]*\}/);
+  var marks = [];
+  if(m){
+    try {
+      var parsed = JSON.parse(m[0]);
+      marks = (parsed.marks || []).filter(function(mk){
+        return mk && isFinite(Number(mk.x)) && isFinite(Number(mk.y));
+      });
+    } catch(e) {}
+  }
+  return {advice: advice, marks: marks};
+}
+function formatPruneAdvice(text){
+  var s = tipEsc(text || '');
+  s = s.replace(/^\s*#{1,6}\s*/gm, '');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  return s.replace(/\n/g, '<br>');
+}
+function drawPruneMarks(marks){
+  var canvas = document.getElementById('ai-prune-marked');
+  var legend = document.getElementById('ai-prune-legend');
+  if(!canvas) return;
+  if(!_prunePhotoBase64 || !marks || !marks.length){
+    canvas.style.display = 'none';
+    if(legend) legend.style.display = 'none';
+    return;
+  }
+  var img = new Image();
+  img.onload = function(){
+    var maxW = 640;
+    var scale = Math.min(1, maxW / img.width);
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    marks.forEach(function(mk){
+      var x = Math.max(0, Math.min(100, Number(mk.x))) / 100 * canvas.width;
+      var y = Math.max(0, Math.min(100, Number(mk.y))) / 100 * canvas.height;
+      var cut = String(mk.type || 'cut').toLowerCase() !== 'keep';
+      ctx.beginPath();
+      ctx.arc(x, y, 14, 0, Math.PI * 2);
+      ctx.fillStyle = cut ? 'rgba(220,38,38,0.9)' : 'rgba(22,163,74,0.9)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(cut ? '✕' : '✓', x, y + 1);
+      var label = String(mk.label || '').slice(0, 24);
+      if(label){
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fff';
+        ctx.strokeText(label, x + 18, y);
+        ctx.fillStyle = '#111';
+        ctx.fillText(label, x + 18, y);
+      }
+    });
+    canvas.style.display = 'block';
+    if(legend) legend.style.display = 'block';
+  };
+  img.src = 'data:' + (_prunePhotoMime || 'image/jpeg') + ';base64,' + _prunePhotoBase64;
+}
 async function analyzeTreePhoto() {
   var key = getGeminiKey();
   if (!key) { checkGeminiKeyUI(); document.getElementById('gemini-key-setup').scrollIntoView({behavior:'smooth'}); return; }
@@ -8599,9 +8675,10 @@ async function analyzeTreePhoto() {
   var hasPhoto = !!_prunePhotoBase64;
   var langLine = lang === 'Arabic' ? 'أجب باللغة العربية فقط. استخدم مصطلحات زراعية عربية واضحة.' : lang === 'French' ? 'Réponds entièrement en français.' : 'Respond in English.';
   var context = 'You are an expert fruit tree pruning agronomist for orchards at ~1,200m altitude in semi-arid Algeria (Khenchela). ';
-  var photoQ = 'I am sharing a photo of my ' + species + ' in my orchard. Current month: ' + month + '. Give practical pruning advice in the style of a clear field guide:\n\n1. Overall shape now and target shape after pruning.\n2. Branches to REMOVE (list them clearly, like red marks): water sprouts, inward-growing, crossing, weak, or too vertical.\n3. Branches to KEEP (like green marks): well-spaced main scaffold branches (aim for 4-5 main branches).\n4. Final result: how the tree should look (open center, balanced).\n5. Step-by-step cuts: where to cut, angle, tools.\n6. Warnings for this month and species.\n\nBe specific and visual in description so I can apply it easily while looking at the tree. I have hand pruners, loppers and a pruning saw.';
-  var textQ  = 'I have a ' + species + ' in Khenchela orchard. Current month: ' + month + '. Please: 1. Is ' + month + ' right for pruning this species? 2. Type of pruning recommended. 3. Which branches to prioritize. 4. Exact technique and tools. 5. What to avoid.';
-  var prompt = langLine + ' ' + context + (hasPhoto ? photoQ : textQ);
+  var photoQ = 'I am sharing a photo of my ' + species + ' in my orchard. Current month: ' + month + '. Give practical pruning advice:\n\n1. Overall shape now and target shape after pruning.\n2. Branches to REMOVE.\n3. Branches to KEEP (aim for 4-5 main branches).\n4. Final result: open center, balanced.\n5. Step-by-step cuts: where to cut, angle, tools.\n6. Warnings for this month and species.\n\nDo not use markdown symbols such as # or **. Write short clear lines.';
+  var marksAsk = '\n\nAfter the advice, on a new line write exactly MARKS_JSON: and then one JSON object. Example: MARKS_JSON: {"marks":[{"x":25,"y":40,"type":"cut","label":"water sprout"},{"x":50,"y":70,"type":"keep","label":"main branch"}]}. x and y are percentages from the left and the top of THIS photo, from 0 to 100. Put 4 to 8 marks only on branches you can actually see. type is only cut or keep. Labels must be in the same language as the advice, and very short.';
+  var textQ  = 'I have a ' + species + ' in Khenchela orchard. Current month: ' + month + '. Please: 1. Is ' + month + ' right for pruning this species? 2. Type of pruning recommended. 3. Which branches to prioritize. 4. Exact technique and tools. 5. What to avoid. Do not use markdown symbols such as # or **.';
+  var prompt = langLine + ' ' + context + (hasPhoto ? photoQ + marksAsk : textQ);
   document.getElementById('ai-prune-result').style.display = 'none';
   document.getElementById('ai-prune-error').style.display = 'none';
   document.getElementById('ai-prune-loading').style.display = 'block';
@@ -8615,9 +8692,14 @@ async function analyzeTreePhoto() {
     var resp = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({contents:[{parts:parts}]}) });
     var data = await resp.json();
     if (data.error) { throw new Error(data.error.message); }
-    var advice = data.candidates[0].content.parts[0].text;
-    _lastAiAdvice = advice;
-    document.getElementById('ai-prune-text').textContent = advice;
+    var advice = (data.candidates[0].content.parts || []).map(function(p){ return p.text || ''; }).join('\n');
+    var split = splitPruneMarks(advice);
+    _lastAiAdvice = split.advice;
+    var box = document.getElementById('ai-prune-text');
+    box.dir = lang === 'Arabic' ? 'rtl' : 'ltr';
+    box.style.textAlign = lang === 'Arabic' ? 'right' : 'left';
+    box.innerHTML = formatPruneAdvice(split.advice);
+    drawPruneMarks(hasPhoto ? split.marks : []);
     document.getElementById('ai-prune-result').style.display = 'block';
     document.getElementById('ai-prune-loading').style.display = 'none';
     document.getElementById('ai-prune-btn').disabled = false;
