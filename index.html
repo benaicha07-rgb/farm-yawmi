@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.40</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.41</div>
       </div>
     </div>
   </div>
@@ -1581,7 +1581,7 @@ function loadLeafletIfNeeded(cb){
   </div>
   <div class="card" style="margin-bottom:14px">
     <div class="card-head"><h3>Sample trees · أشجار المتابعة</h3></div>
-    <div style="font-size:13px;color:var(--text3);margin-bottom:10px;">Follow a few trees, not all 494. Once a season, save a photo and a size. Next year you can compare.</div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:10px;">Follow a few trees, not all 494. Once a season, save a photo and a size. Next year you can compare.<br>تابع بضع أشجار فقط، وليس 494. مرة في كل موسم، احفظ صورة وقم بالقياس. في السنة القادمة تقارن.</div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
       <div class="fg" style="flex:1;min-width:110px">
         <label>Block · القطعة</label>
@@ -1608,7 +1608,7 @@ function loadLeafletIfNeeded(cb){
       </div>
       <div class="fg" style="flex:2;min-width:160px">
         <label>Note · ملاحظة</label>
-        <input type="text" id="growth-note" placeholder="Healthy, weak..." style="width:100%">
+        <input type="text" id="growth-note" placeholder="Healthy, weak... · سليمة، ضعيفة" style="width:100%">
       </div>
       <div class="fg" style="flex:1;min-width:140px">
         <label>Photo · صورة</label>
@@ -7883,17 +7883,17 @@ function previewReceiptImg(input) {
 
 // === GROWTH STAGES TABLE ===
 var APPLE_STAGES = [
-  {stage:'Dormancy · السكون', months:'Dec – Jan', desc:'Tree fully rested, no growth. Buds tight.', actions:'Prune, apply dormant oil spray, soil test, prepare tools', watch:'Diseases entering wounds, rodent bark damage', jobs:['Prune', 'Dormant oil spray', 'Soil test and prepare tools']},
-  {stage:'Bud swell · انتفاخ البراعم', months:'Feb – Mar', desc:'Buds begin to swell and turn green. Vulnerable to frost.', actions:'Apply nitrogen fertiliser, first fungicide spray, frost watch', watch:'Late frost at 1,194m — protect with covers if below 0°C', jobs:['Nitrogen fertiliser', 'First fungicide spray', 'Watch for frost']},
-  {stage:'Pink / Bloom · التزهير', months:'Mar – Apr', desc:'Flowers open. Critical pollination window.', actions:'Support bees, scab prevention spray, no insecticides during bloom', watch:'Frost damage to open flowers, fire blight', jobs:['Support bees', 'Scab spray', 'No insecticide during bloom']},
-  {stage:'Petal fall · سقوط البتلات', months:'Apr', desc:'Flowers drop, small fruitlets visible.', actions:'First insecticide (codling moth), copper spray, thin flowers where needed', watch:'Fruitlet drop, aphids starting', jobs:['Codling moth spray', 'Copper spray', 'Watch aphids']},
-  {stage:'Fruit set · عقد الثمار', months:'Apr – May', desc:'Small apple fruitlets developing fast.', actions:'Fruit thinning, drip irrigation, K+P start', watch:'Aphids, mites, June drop', jobs:['Thin fruit', 'Start irrigation', 'Start K+P']},
-  {stage:'Cell division · انقسام الخلايا', months:'May – Jun', desc:'Cells multiplying — determines final fruit size.', actions:'K+P fertiliser, irrigate every 5–7 days, spider mite monitoring', watch:'Spider mites in heat, lack of water = small fruit', jobs:['K+P fertiliser', 'Irrigate every 5–7 days', 'Check spider mites']},
-  {stage:'Fruit development · تطور الثمار', months:'Jun – Aug', desc:'Fruit sizing rapidly. Peak water demand.', actions:'Peak irrigation every 3–5 days, codling moth traps, stop N fertiliser', watch:'Codling moth, sunburn on fruit, water stress', jobs:['Irrigate every 3–5 days', 'Codling moth traps', 'Stop nitrogen']},
-  {stage:'Colour / Maturity · النضج', months:'Aug', desc:'Fruit changes colour and sweetens.', actions:'Reduce watering, starch-iodine test, pressure test', watch:'Over-ripening, pre-harvest drop, wasps', jobs:['Starch-iodine test', 'Ease off water', 'Watch wasps']},
-  {stage:'Summer harvest · حصاد الصيف', months:'Aug – Sep', desc:'Summer apples in blocks B, D and E.', actions:'Pick blocks B, D, E early morning. Grade and record yield.', watch:'Bruising, over-ripening', jobs:['Test before picking', 'Pick blocks B, D, E', 'Grade and record yield']},
-  {stage:'Autumn harvest · حصاد الخريف', months:'Sep – Oct', desc:'Autumn apples in block F.', actions:'Pick block F early morning. Grade and record yield.', watch:'Bruising, late rots', jobs:['Test block F', 'Pick block F', 'Grade and record yield']},
-  {stage:'Post-harvest · ما بعد الحصاد', months:'Oct – Nov', desc:'Tree recovers and stores energy for next year.', actions:'Post-harvest fertiliser, copper spray, remove fallen fruit', watch:'Canker, collar rot, late season pests', jobs:['Post-harvest fertiliser', 'Copper spray', 'Remove fallen fruit']}
+  {stage:'Dormancy · السكون', months:'Dec – Jan · ديسمبر – يناير', desc:'Tree fully rested, no growth. Buds tight. · الشجرة في راحة كاملة، لا نمو، والبراعم مغلقة.', actions:'Prune, dormant oil, soil test, prepare tools · تقليم، رش الزيت الشتوي، تحليل التربة، تجهيز الأدوات', watch:'Disease in wounds, rodents on the bark · أمراض من الجروح، وقوارض تقرض اللحاء', jobs:['Prune · تقليم', 'Dormant oil spray · رش الزيت الشتوي', 'Soil test and prepare tools · تحليل التربة وتجهيز الأدوات']},
+  {stage:'Bud swell · انتفاخ البراعم', months:'Feb – Mar · فبراير – مارس', desc:'Buds swell and turn green. Vulnerable to frost. · البراعم تنتفخ وتخضر، وهي حساسة للصقيع.', actions:'Nitrogen fertiliser, first fungicide, frost watch · سماد آزوتي، أول رش للفطريات، مراقبة الصقيع', watch:'Late frost at 1,194m. Cover trees if below 0°C · صقيع متأخر. غطِّ الأشجار إذا نزلت الحرارة تحت الصفر', jobs:['Nitrogen fertiliser · سماد آزوتي', 'First fungicide spray · أول رش ضد الفطريات', 'Watch for frost · راقب الصقيع']},
+  {stage:'Pink / Bloom · التزهير', months:'Mar – Apr · مارس – أفريل', desc:'Flowers open. This is the pollination window. · الأزهار تتفتح. هذه فترة التلقيح.', actions:'Support bees, scab spray, no insecticide during bloom · دعم النحل، رش ضد الجرب، ممنوع المبيد الحشري أثناء الإزهار', watch:'Frost kills open flowers. Fire blight · الصقيع يقتل الأزهار المفتوحة. اللفحة النارية', jobs:['Support bees · دعم النحل', 'Scab spray · رش ضد الجرب', 'No insecticide during bloom · ممنوع المبيد أثناء الإزهار']},
+  {stage:'Petal fall · سقوط البتلات', months:'Apr · أفريل', desc:'Petals drop and small fruitlets show. · سقوط البتلات وظهور الثمار الصغيرة.', actions:'Codling moth spray, copper spray · رش فراشة التفاح، رش النحاس', watch:'Small fruit drop, aphids starting · تساقط الثمار الصغيرة، وبداية المن', jobs:['Codling moth spray · رش فراشة التفاح', 'Copper spray · رش النحاس', 'Watch aphids · راقب المن']},
+  {stage:'Fruit set · عقد الثمار', months:'Apr – May · أفريل – ماي', desc:'Small apples grow fast. · ثمار التفاح الصغيرة تنمو بسرعة.', actions:'Thin fruit, start drip irrigation, start potassium and phosphorus · خف الثمار، بدء الري، بدء البوتاسيوم والفوسفور', watch:'Aphids, mites, June drop · المن، العناكب، تساقط جوان', jobs:['Thin fruit · خف الثمار', 'Start irrigation · ابدأ الري', 'Start potassium and phosphorus · ابدأ البوتاسيوم والفوسفور']},
+  {stage:'Cell division · انقسام الخلايا', months:'May – Jun · ماي – جوان', desc:'Cell division sets the final fruit size. · انقسام الخلايا يحدد حجم الثمرة النهائي.', actions:'Potassium and phosphorus, irrigate every 5–7 days, watch spider mites · بوتاسيوم وفوسفور، ري كل 5–7 أيام، راقب العنكبوت الأحمر', watch:'Spider mites in the heat. Dry soil makes small fruit · العنكبوت الأحمر مع الحر. نقص الماء يصغّر الثمار', jobs:['Potassium and phosphorus · بوتاسيوم وفوسفور', 'Irrigate every 5–7 days · ري كل 5 إلى 7 أيام', 'Check spider mites · افحص العنكبوت الأحمر']},
+  {stage:'Fruit development · تطور الثمار', months:'Jun – Aug · جوان – أوت', desc:'Fruit grows fast. This is peak water need. · الثمار تكبر بسرعة. هذه أعلى حاجة للماء.', actions:'Irrigate every 3–5 days, codling moth traps, stop nitrogen · ري كل 3–5 أيام، مصائد فراشة التفاح، أوقف الآزوت', watch:'Codling moth, sunburn, water stress · فراشة التفاح، لفح الشمس، إجهاد العطش', jobs:['Irrigate every 3–5 days · ري كل 3 إلى 5 أيام', 'Codling moth traps · مصائد فراشة التفاح', 'Stop nitrogen · أوقف السماد الآزوتي']},
+  {stage:'Colour / Maturity · النضج', months:'Aug · أوت', desc:'Fruit changes colour and sweetens. · الثمرة يتغير لونها وتحلو.', actions:'Ease off water, starch-iodine test, pressure test · قلل الري، اختبار اليود، قياس الصلابة', watch:'Over-ripe fruit, drop before harvest, wasps · نضج زائد، سقوط قبل القطف، الدبابير', jobs:['Starch-iodine test · اختبار اليود', 'Ease off water · خفف الري', 'Watch wasps · راقب الدبابير']},
+  {stage:'Summer harvest · حصاد الصيف', months:'Aug – Sep · أوت – سبتمبر', desc:'Summer apples in blocks B, D and E. · تفاح الصيف في القطع B و D و E.', actions:'Pick B, D and E in the morning. Grade and record the yield. · اقطف B و D و E في الصباح. افرز وسجّل المردود', watch:'Bruising, over-ripening · الرضوض، والنضج الزائد', jobs:['Test before picking · افحص قبل القطف', 'Pick blocks B, D, E · اقطف القطع B و D و E', 'Grade and record yield · افرز وسجّل المردود']},
+  {stage:'Autumn harvest · حصاد الخريف', months:'Sep – Oct · سبتمبر – أكتوبر', desc:'Autumn apples in block F. · تفاح الخريف في القطعة F.', actions:'Pick block F in the morning. Grade and record the yield. · اقطف القطعة F في الصباح. افرز وسجّل المردود', watch:'Bruising, late rots · الرضوض، والأعفان المتأخرة', jobs:['Test block F · افحص القطعة F', 'Pick block F · اقطف القطعة F', 'Grade and record yield · افرز وسجّل المردود']},
+  {stage:'Post-harvest · ما بعد الحصاد', months:'Oct – Nov · أكتوبر – نوفمبر', desc:'The tree recovers and stores energy for next year. · الشجرة تستعيد قوتها وتخزن الغذاء للموسم القادم.', actions:'Post-harvest fertiliser, copper spray, remove fallen fruit · سماد ما بعد القطف، رش النحاس، أزل الثمار الساقطة', watch:'Canker, collar rot, late pests · التقرح، عفن العنق، آفات آخر الموسم', jobs:['Post-harvest fertiliser · سماد ما بعد القطف', 'Copper spray · رش النحاس', 'Remove fallen fruit · أزل الثمار الساقطة']}
 ];
 var GROWTH_MONTH = [0, 1, 2, 3, 4, 5, 6, 8, 8, 9, 10, 0];
 function currentGrowthIndex(){
@@ -7920,15 +7920,15 @@ function buildGrowthTable() {
   if (now && stage) {
     var extra = '';
     var m = new Date().getMonth();
-    if (m === 8) extra = '<div style="margin-top:8px;color:var(--text2);">Autumn apples in block F start this month too.</div>';
-    if (m === 7) extra = '<div style="margin-top:8px;color:var(--text2);">Summer apples: blocks B, D and E. Keep checking colour.</div>';
-    if (m === 9) extra = '<div style="margin-top:8px;color:var(--text2);">Summer blocks B, D and E move to post-harvest. Block F is the pick.</div>';
+    if (m === 8) extra = '<div style="margin-top:8px;color:var(--text2);">Autumn apples in block F start this month too. · تفاح الخريف في القطعة F يبدأ هذا الشهر أيضاً.</div>';
+    if (m === 7) extra = '<div style="margin-top:8px;color:var(--text2);">Summer apples: blocks B, D and E. Keep checking colour. · تفاح الصيف: القطع B و D و E. استمر في فحص اللون.</div>';
+    if (m === 9) extra = '<div style="margin-top:8px;color:var(--text2);">Summer blocks B, D and E move to post-harvest. Block F is the pick. · قطع الصيف تنتقل إلى ما بعد القطف. القطعة F هي القطاف.</div>';
     now.innerHTML = '<div style="font-size:18px;font-weight:800;color:var(--green);margin-bottom:4px;">'+stage.stage+'</div>'
       + '<div style="color:var(--text3);margin-bottom:8px;">'+stage.months+' · '+stage.desc+'</div>'
-      + '<div style="font-weight:700;margin-bottom:4px;">Do this month</div>'
+      + '<div style="font-weight:700;margin-bottom:4px;">Do this month · أعمال هذا الشهر</div>'
       + stage.jobs.map(function(job){ return '<div style="padding:4px 0;">• '+job+'</div>'; }).join('')
       + extra
-      + '<div style="margin-top:8px;font-size:13px;color:var(--amber);">Watch: '+stage.watch+'</div>';
+      + '<div style="margin-top:8px;font-size:13px;color:var(--amber);">Watch · انتبه: '+stage.watch+'</div>';
   }
   var dateEl = document.getElementById('growth-date');
   if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0,10);
@@ -7937,74 +7937,74 @@ function buildGrowthTable() {
 }
 var FRUIT_STAGES = [
   {id:'cherry', title:'Cherry stages · أطوار الكرز', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune, dormant spray'],
-    ['Bloom','التزهير','Mar – Apr',[2,3],'Protect from frost, support pollination'],
-    ['Fruit set','عقد الثمار','Apr – May',[3,4],'Irrigate, watch for aphids'],
-    ['Ripening','النضج','Late Jun – Jul',[5,6],'Check colour daily, harvest when deep red'],
-    ['Post-harvest','ما بعد الحصاد','Jul – Aug',[6,7],'Fertilise, water, prepare for next year']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Prune, dormant spray · تقليم، ورش شتوي'],
+    ['Bloom','التزهير','Mar – Apr · مارس – أفريل',[2,3],'Protect from frost, support pollination · احمِ من الصقيع، وساعد التلقيح'],
+    ['Fruit set','عقد الثمار','Apr – May · أفريل – ماي',[3,4],'Irrigate, watch for aphids · اروِ، وراقب المن'],
+    ['Ripening','النضج','Late Jun – Jul · أواخر جوان – جويلية',[5,6],'Check colour daily, harvest when deep red · افحص اللون يومياً، واقطف عند الاحمرار الداكن'],
+    ['Post-harvest','ما بعد الحصاد','Jul – Aug · جويلية – أوت',[6,7],'Fertilise, water, prepare for next year · سمّد، اروِ، وجهّز للموسم القادم']
   ]},
   {id:'apricot', title:'Apricot stages · أطوار المشمش', rows:[
-    ['Dormancy','السكون','Dec – Jan',[11,0],'Light prune after hard frost, dormant spray'],
-    ['Bloom','التزهير','Feb – Mar',[1,2],'Flowers open very early. Cover if frost is forecast'],
-    ['Fruit set','عقد الثمار','Mar – Apr',[2,3],'Irrigate, watch for aphids'],
-    ['Ripening','النضج','Jul – Aug',[6,7],'Check daily. Pick when coloured and slightly soft'],
-    ['Post-harvest','ما بعد الحصاد','Aug – Sep',[7,8],'Fertilise and water so next year\'s buds form']
+    ['Dormancy','السكون','Dec – Jan · ديسمبر – جانفي',[11,0],'Light prune after hard frost, dormant spray · تقليم خفيف بعد الصقيع القوي، ورش شتوي'],
+    ['Bloom','التزهير','Feb – Mar · فيفري – مارس',[1,2],'Flowers open very early. Cover if frost is forecast · الأزهار مبكرة جداً. غطِّ إذا توقع الصقيع'],
+    ['Fruit set','عقد الثمار','Mar – Apr · مارس – أفريل',[2,3],'Irrigate, watch for aphids · اروِ، وراقب المن'],
+    ['Ripening','النضج','Jul – Aug · جويلية – أوت',[6,7],'Check daily. Pick when coloured and slightly soft · افحص يومياً. اقطف عند التلون والليونة الخفيفة'],
+    ['Post-harvest','ما بعد الحصاد','Aug – Sep · أوت – سبتمبر',[7,8],'Fertilise and water so next year\'s buds form · سمّد واروِ حتى تتكون براعم السنة القادمة']
   ]},
   {id:'fig', title:'Fig stages · أطوار التين', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Light prune only. Heavy cuts bleed. Remove dead wood'],
-    ['Bud break','تفتح البراعم','Mar – Apr',[2,3],'Water as the leaves open'],
-    ['First crop','المحصول الأول','Jun – Jul',[5,6],'Breba crop on last year\'s wood, if the tree has one'],
-    ['Main crop','المحصول الرئيسي','Aug – Sep',[7,8],'Pick when soft and sweet'],
-    ['Post-harvest','ما بعد الحصاد','Sep – Oct',[8,9],'Water and tidy. Do not prune hard']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Light prune only. Heavy cuts bleed. Remove dead wood · تقليم خفيف فقط. القص القوي ينزف. أزل الخشب الميت'],
+    ['Bud break','تفتح البراعم','Mar – Apr · مارس – أفريل',[2,3],'Water as the leaves open · اروِ عند تفتح الأوراق'],
+    ['First crop','المحصول الأول','Jun – Jul · جوان – جويلية',[5,6],'Early crop on last year\'s wood, if the tree has one · محصول مبكر على خشب السنة الماضية، إن وُجد'],
+    ['Main crop','المحصول الرئيسي','Aug – Sep · أوت – سبتمبر',[7,8],'Pick when soft and sweet · اقطف عندما يلين ويحلو'],
+    ['Post-harvest','ما بعد الحصاد','Sep – Oct · سبتمبر – أكتوبر',[8,9],'Water and tidy. Do not prune hard · اروِ ورتّب. لا تقلّم بقوة']
   ]},
   {id:'pear', title:'Pear stages · أطوار الإجاص', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune and dormant spray. A pollinator tree should be nearby'],
-    ['Bloom','التزهير','Mar – Apr',[2,3],'Protect flowers from frost, support bees'],
-    ['Fruit set','عقد الثمار','May – Jun',[4,5],'Thin crowded fruit, irrigate'],
-    ['Ripening','النضج','Sep – Oct',[8,9],'Pick while still firm. Ripen off the tree'],
-    ['Post-harvest','ما بعد الحصاد','Oct – Nov',[9,10],'Fertilise and clear fallen fruit']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Prune and dormant spray. A pollinator tree should be nearby · تقليم ورش شتوي. يجب أن تكون شجرة ملقِّحة قريبة'],
+    ['Bloom','التزهير','Mar – Apr · مارس – أفريل',[2,3],'Protect flowers from frost, support bees · احمِ الأزهار من الصقيع، وادعم النحل'],
+    ['Fruit set','عقد الثمار','May – Jun · ماي – جوان',[4,5],'Thin crowded fruit, irrigate · خفّ الثمار المتزاحمة، واروِ'],
+    ['Ripening','النضج','Sep – Oct · سبتمبر – أكتوبر',[8,9],'Pick while still firm. Ripen off the tree · اقطف وهي ما زالت صلبة. تنضج بعد القطف'],
+    ['Post-harvest','ما بعد الحصاد','Oct – Nov · أكتوبر – نوفمبر',[9,10],'Fertilise and clear fallen fruit · سمّد وأزل الثمار الساقطة']
   ]},
   {id:'pomegranate', title:'Pomegranate stages · أطوار الرمان', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Remove suckers and open the center'],
-    ['Bloom','التزهير','May – Jun',[4,5],'Flowering lasts a long time. Do not spray the bees'],
-    ['Fruit set','عقد الثمار','Jun – Jul',[5,6],'Irrigate steadily. Uneven water splits the fruit later'],
-    ['Ripening','النضج','Oct – Nov',[9,10],'Pick before the skin cracks. Cracks mean overripe'],
-    ['Post-harvest','ما بعد الحصاد','Nov',[10],'Clear fruit and tidy lightly']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Remove suckers and open the center · أزل السرطانات وافتح قلب الشجرة'],
+    ['Bloom','التزهير','May – Jun · ماي – جوان',[4,5],'Flowering lasts a long time. Do not spray the bees · الإزهار طويل. لا ترش النحل'],
+    ['Fruit set','عقد الثمار','Jun – Jul · جوان – جويلية',[5,6],'Irrigate steadily. Uneven water splits the fruit later · اروِ بانتظام. تفاوت الماء يشقق الثمار لاحقاً'],
+    ['Ripening','النضج','Oct – Nov · أكتوبر – نوفمبر',[9,10],'Pick before the skin cracks. Cracks mean overripe · اقطف قبل تشقق القشرة. التشقق يعني نضجاً زائداً'],
+    ['Post-harvest','ما بعد الحصاد','Nov · نوفمبر',[10],'Clear fruit and tidy lightly · أزل الثمار ورتّب بخفة']
   ]},
   {id:'grapes', title:'Grape stages · أطوار العنب', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Main prune now. Keep the fruiting canes'],
-    ['Bud break','تفتح البراعم','Mar – Apr',[2,3],'Tie the canes and watch for frost'],
-    ['Flowering','التزهير','May – Jun',[4,5],'Do not spray during bloom'],
-    ['Ripening','النضج','Aug – Sep',[7,8],'Taste for sweetness before you pick'],
-    ['Post-harvest','ما بعد الحصاد','Sep – Oct',[8,9],'Water and remove diseased leaves']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Main prune now. Keep the fruiting canes · التقليم الأساسي الآن. أبقِ قصبات الإثمار'],
+    ['Bud break','تفتح البراعم','Mar – Apr · مارس – أفريل',[2,3],'Tie the canes and watch for frost · اربط القصبات وراقب الصقيع'],
+    ['Flowering','التزهير','May – Jun · ماي – جوان',[4,5],'Do not spray during bloom · لا ترش أثناء الإزهار'],
+    ['Ripening','النضج','Aug – Sep · أوت – سبتمبر',[7,8],'Taste for sweetness before you pick · ذق الحلاوة قبل القطف'],
+    ['Post-harvest','ما بعد الحصاد','Sep – Oct · سبتمبر – أكتوبر',[8,9],'Water and remove diseased leaves · اروِ وأزل الأوراق المريضة']
   ]},
   {id:'peach', title:'Peach stages · أطوار الخوخ', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune to an open center, then dormant spray'],
-    ['Bloom','التزهير','Mar – Apr',[2,3],'Frost is the main risk'],
-    ['Fruit set','عقد الثمار','Apr – May',[3,4],'Thin hard. Leave about a hand-width between fruits'],
-    ['Ripening','النضج','Jul – Aug',[6,7],'Harvest when the fruit is soft to the touch'],
-    ['Post-harvest','ما بعد الحصاد','Aug – Sep',[7,8],'Fertilise and water']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Prune to an open center, then dormant spray · قلّم بشكل كأس، ثم رش شتوي'],
+    ['Bloom','التزهير','Mar – Apr · مارس – أفريل',[2,3],'Frost is the main risk · الصقيع هو الخطر الأكبر'],
+    ['Fruit set','عقد الثمار','Apr – May · أفريل – ماي',[3,4],'Thin hard. Leave about a hand-width between fruits · خفّ بقوة. اترك مسافة كف بين الثمار'],
+    ['Ripening','النضج','Jul – Aug · جويلية – أوت',[6,7],'Harvest when the fruit is soft to the touch · اقطف عندما تلين الثمرة عند اللمس'],
+    ['Post-harvest','ما بعد الحصاد','Aug – Sep · أوت – سبتمبر',[7,8],'Fertilise and water · سمّد واروِ']
   ]},
   {id:'olive', title:'Olive stages · أطوار الزيتون', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Light prune. Do not cut hard every year'],
-    ['Bloom','التزهير','Apr – May',[3,4],'Wind pollinated. Avoid sprays'],
-    ['Fruit set','عقد الثمار','Jun – Jul',[5,6],'Irrigate. Drought drops the fruit'],
-    ['Ripening','النضج','Oct – Nov',[9,10],'Green olives for oil, black olives for the table'],
-    ['Post-harvest','ما بعد الحصاد','Nov – Dec',[10,11],'Tidy after picking']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Light prune. Do not cut hard every year · تقليم خفيف. لا تقص بقوة كل سنة'],
+    ['Bloom','التزهير','Apr – May · أفريل – ماي',[3,4],'Wind pollinated. Avoid sprays · التلقيح بالرياح. تجنّب الرش'],
+    ['Fruit set','عقد الثمار','Jun – Jul · جوان – جويلية',[5,6],'Irrigate. Drought drops the fruit · اروِ. الجفاف يُسقط الثمار'],
+    ['Ripening','النضج','Oct – Nov · أكتوبر – نوفمبر',[9,10],'Green olives for oil, black olives for the table · أخضر للزيت، وأسود للمائدة'],
+    ['Post-harvest','ما بعد الحصاد','Nov – Dec · نوفمبر – ديسمبر',[10,11],'Tidy after picking · رتّب بعد القطف']
   ]},
   {id:'walnut', title:'Walnut stages · أطوار الجوز', rows:[
-    ['Dormancy','السكون','Dec – Jan',[11,0],'Prune only while fully dormant. Later cuts bleed'],
-    ['Bloom','التزهير','Apr – May',[3,4],'Frost on the catkins reduces the crop'],
-    ['Fruit growth','نمو الثمار','Jun – Aug',[5,6,7],'Water deeply. Do not let the soil dry out'],
-    ['Harvest','الحصاد','Sep – Oct',[8,9],'Pick when the green hull splits'],
-    ['Post-harvest','ما بعد الحصاد','Oct – Nov',[9,10],'Clear the hulls. They stain and harbour pests']
+    ['Dormancy','السكون','Dec – Jan · ديسمبر – جانفي',[11,0],'Prune only while fully dormant. Later cuts bleed · قلّم فقط في السكون التام. القص المتأخر ينزف'],
+    ['Bloom','التزهير','Apr – May · أفريل – ماي',[3,4],'Frost on the catkins reduces the crop · الصقيع على النورات يُنقص المحصول'],
+    ['Fruit growth','نمو الثمار','Jun – Aug · جوان – أوت',[5,6,7],'Water deeply. Do not let the soil dry out · اروِ بعمق. لا تترك التربة تجف'],
+    ['Harvest','الحصاد','Sep – Oct · سبتمبر – أكتوبر',[8,9],'Pick when the green hull splits · اقطف عندما ينفلق الغلاف الأخضر'],
+    ['Post-harvest','ما بعد الحصاد','Oct – Nov · أكتوبر – نوفمبر',[9,10],'Clear the hulls. They stain and harbour pests · أزل الأغلفة. هي تلطّخ وتأوي الآفات']
   ]},
   {id:'quince', title:'Quince stages · أطوار القارص', rows:[
-    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune and remove crossing wood'],
-    ['Bloom','التزهير','Apr – May',[3,4],'Watch for frost'],
-    ['Fruit set','عقد الثمار','May – Jun',[4,5],'Irrigate'],
-    ['Ripening','النضج','Sep – Oct',[8,9],'Pick when aromatic. Cook before eating'],
-    ['Post-harvest','ما بعد الحصاد','Oct – Nov',[9,10],'Clear fallen fruit']
+    ['Dormancy','السكون','Dec – Feb · ديسمبر – فيفري',[11,0,1],'Prune and remove crossing wood · قلّم وأزل الأغصان المتقاطعة'],
+    ['Bloom','التزهير','Apr – May · أفريل – ماي',[3,4],'Watch for frost · راقب الصقيع'],
+    ['Fruit set','عقد الثمار','May – Jun · ماي – جوان',[4,5],'Irrigate · اروِ'],
+    ['Ripening','النضج','Sep – Oct · سبتمبر – أكتوبر',[8,9],'Pick when aromatic. Cook before eating · اقطف عند ظهور الرائحة. يُطهى قبل الأكل'],
+    ['Post-harvest','ما بعد الحصاد','Oct – Nov · أكتوبر – نوفمبر',[9,10],'Clear fallen fruit · أزل الثمار الساقطة']
   ]}
 ];
 function toggleFruitCard(id){
@@ -8025,7 +8025,7 @@ function renderFruitStages(){
     var rows = fruit.rows.map(function(row, i){
       var on = i === current;
       return '<tr style="'+(on?'background:var(--green-light);':'')+'"><td><strong>'+(on?'▶ ':'')+row[0]+'</strong>'
-        +(on?' <span class="badge b-green" style="font-size:10px">Current</span>':'')
+        +(on?' <span class="badge b-green" style="font-size:10px">Current · الحالي</span>':'')
         +'<br><span style="color:var(--text3);font-size:11px">'+row[1]+'</span></td>'
         +'<td>'+row[2]+'</td><td>'+row[4]+'</td></tr>';
     }).join('');
@@ -8128,7 +8128,7 @@ function renderGrowthLog(){
   if (!el) return;
   var rows = (D.growth || []).slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
   if (!rows.length) {
-    el.innerHTML = '<div style="color:var(--text3);font-size:13px;">No sample trees yet. Choose one tree in a block and save the first measure.</div>';
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;">No sample trees yet. Choose one tree in a block and save the first measure.<br>لا توجد أشجار متابعة بعد. اختر شجرة في قطعة واحفظ أول قياس.</div>';
     return;
   }
   var by = {};
