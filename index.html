@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.39</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.40</div>
       </div>
     </div>
   </div>
@@ -1637,40 +1637,7 @@ function loadLeafletIfNeeded(cb){
     </div>
     </div>
   </div>
-  <div class="card" style="margin-bottom:14px">
-    <div class="card-head"><h3>Cherry stages · أطوار الكرز</h3></div>
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>Stage · الطور</th><th>Months · الأشهر</th><th>Key actions · الأعمال</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Dormancy</strong><br><span style="color:var(--text3);font-size:11px">السكون</span></td><td>Dec – Feb</td><td>Prune, dormant spray</td></tr>
-          <tr><td><strong>Bloom</strong><br><span style="color:var(--text3);font-size:11px">التزهير</span></td><td>Mar – Apr</td><td>Protect from frost, support pollination</td></tr>
-          <tr><td><strong>Fruit set</strong><br><span style="color:var(--text3);font-size:11px">عقد الثمار</span></td><td>Apr – May</td><td>Irrigate, watch for aphids</td></tr>
-          <tr><td><strong>Ripening 🍒</strong><br><span style="color:var(--text3);font-size:11px">النضج</span></td><td style="color:var(--red);font-weight:600">Late Jun – Jul</td><td>Check colour daily, harvest when deep red</td></tr>
-          <tr><td><strong>Post-harvest</strong><br><span style="color:var(--text3);font-size:11px">ما بعد الحصاد</span></td><td>Jul – Aug</td><td>Fertilise, water, prepare for next year</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-  <div class="card">
-    <div class="card-head"><h3>Other fruits · فواكه أخرى</h3></div>
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>Fruit · الفاكهة</th><th>Harvest window · موسم الحصاد</th><th>Notes · ملاحظات</th></tr></thead>
-        <tbody>
-          <tr><td>Apricot · مشمش</td><td>July – August</td><td>Ripen fast — check daily</td></tr>
-          <tr><td>Fig · تين</td><td>Aug – Sep (2 crops)</td><td>Two crops per year possible</td></tr>
-          <tr><td>Pear · إجاص</td><td>Sep – Oct</td><td>Pick slightly underripe, ripen off tree</td></tr>
-          <tr><td>Pomegranate · رمان</td><td>Oct – Nov</td><td>Skin cracks = overripe</td></tr>
-          <tr><td>Grapes · عنب</td><td>Aug – Sep</td><td>Taste test for sweetness</td></tr>
-          <tr><td>Peach · خوخ</td><td>Jul – Aug</td><td>Soft to touch when ripe</td></tr>
-          <tr><td>Olive · زيتون</td><td>Oct – Nov</td><td>Pick green for oil, black for table</td></tr>
-          <tr><td>Walnut · جوز</td><td>Sep – Oct</td><td>Hull splits naturally when ready</td></tr>
-          <tr><td>Quince/Pear Sour · قارص</td><td>Sep – Oct</td><td>Cook before eating</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+  <div id="fruit-stage-cards"></div>
 
 
 </div>
@@ -7966,6 +7933,109 @@ function buildGrowthTable() {
   var dateEl = document.getElementById('growth-date');
   if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0,10);
   renderGrowthLog();
+  renderFruitStages();
+}
+var FRUIT_STAGES = [
+  {id:'cherry', title:'Cherry stages · أطوار الكرز', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune, dormant spray'],
+    ['Bloom','التزهير','Mar – Apr',[2,3],'Protect from frost, support pollination'],
+    ['Fruit set','عقد الثمار','Apr – May',[3,4],'Irrigate, watch for aphids'],
+    ['Ripening','النضج','Late Jun – Jul',[5,6],'Check colour daily, harvest when deep red'],
+    ['Post-harvest','ما بعد الحصاد','Jul – Aug',[6,7],'Fertilise, water, prepare for next year']
+  ]},
+  {id:'apricot', title:'Apricot stages · أطوار المشمش', rows:[
+    ['Dormancy','السكون','Dec – Jan',[11,0],'Light prune after hard frost, dormant spray'],
+    ['Bloom','التزهير','Feb – Mar',[1,2],'Flowers open very early. Cover if frost is forecast'],
+    ['Fruit set','عقد الثمار','Mar – Apr',[2,3],'Irrigate, watch for aphids'],
+    ['Ripening','النضج','Jul – Aug',[6,7],'Check daily. Pick when coloured and slightly soft'],
+    ['Post-harvest','ما بعد الحصاد','Aug – Sep',[7,8],'Fertilise and water so next year\'s buds form']
+  ]},
+  {id:'fig', title:'Fig stages · أطوار التين', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Light prune only. Heavy cuts bleed. Remove dead wood'],
+    ['Bud break','تفتح البراعم','Mar – Apr',[2,3],'Water as the leaves open'],
+    ['First crop','المحصول الأول','Jun – Jul',[5,6],'Breba crop on last year\'s wood, if the tree has one'],
+    ['Main crop','المحصول الرئيسي','Aug – Sep',[7,8],'Pick when soft and sweet'],
+    ['Post-harvest','ما بعد الحصاد','Sep – Oct',[8,9],'Water and tidy. Do not prune hard']
+  ]},
+  {id:'pear', title:'Pear stages · أطوار الإجاص', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune and dormant spray. A pollinator tree should be nearby'],
+    ['Bloom','التزهير','Mar – Apr',[2,3],'Protect flowers from frost, support bees'],
+    ['Fruit set','عقد الثمار','May – Jun',[4,5],'Thin crowded fruit, irrigate'],
+    ['Ripening','النضج','Sep – Oct',[8,9],'Pick while still firm. Ripen off the tree'],
+    ['Post-harvest','ما بعد الحصاد','Oct – Nov',[9,10],'Fertilise and clear fallen fruit']
+  ]},
+  {id:'pomegranate', title:'Pomegranate stages · أطوار الرمان', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Remove suckers and open the center'],
+    ['Bloom','التزهير','May – Jun',[4,5],'Flowering lasts a long time. Do not spray the bees'],
+    ['Fruit set','عقد الثمار','Jun – Jul',[5,6],'Irrigate steadily. Uneven water splits the fruit later'],
+    ['Ripening','النضج','Oct – Nov',[9,10],'Pick before the skin cracks. Cracks mean overripe'],
+    ['Post-harvest','ما بعد الحصاد','Nov',[10],'Clear fruit and tidy lightly']
+  ]},
+  {id:'grapes', title:'Grape stages · أطوار العنب', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Main prune now. Keep the fruiting canes'],
+    ['Bud break','تفتح البراعم','Mar – Apr',[2,3],'Tie the canes and watch for frost'],
+    ['Flowering','التزهير','May – Jun',[4,5],'Do not spray during bloom'],
+    ['Ripening','النضج','Aug – Sep',[7,8],'Taste for sweetness before you pick'],
+    ['Post-harvest','ما بعد الحصاد','Sep – Oct',[8,9],'Water and remove diseased leaves']
+  ]},
+  {id:'peach', title:'Peach stages · أطوار الخوخ', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune to an open center, then dormant spray'],
+    ['Bloom','التزهير','Mar – Apr',[2,3],'Frost is the main risk'],
+    ['Fruit set','عقد الثمار','Apr – May',[3,4],'Thin hard. Leave about a hand-width between fruits'],
+    ['Ripening','النضج','Jul – Aug',[6,7],'Harvest when the fruit is soft to the touch'],
+    ['Post-harvest','ما بعد الحصاد','Aug – Sep',[7,8],'Fertilise and water']
+  ]},
+  {id:'olive', title:'Olive stages · أطوار الزيتون', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Light prune. Do not cut hard every year'],
+    ['Bloom','التزهير','Apr – May',[3,4],'Wind pollinated. Avoid sprays'],
+    ['Fruit set','عقد الثمار','Jun – Jul',[5,6],'Irrigate. Drought drops the fruit'],
+    ['Ripening','النضج','Oct – Nov',[9,10],'Green olives for oil, black olives for the table'],
+    ['Post-harvest','ما بعد الحصاد','Nov – Dec',[10,11],'Tidy after picking']
+  ]},
+  {id:'walnut', title:'Walnut stages · أطوار الجوز', rows:[
+    ['Dormancy','السكون','Dec – Jan',[11,0],'Prune only while fully dormant. Later cuts bleed'],
+    ['Bloom','التزهير','Apr – May',[3,4],'Frost on the catkins reduces the crop'],
+    ['Fruit growth','نمو الثمار','Jun – Aug',[5,6,7],'Water deeply. Do not let the soil dry out'],
+    ['Harvest','الحصاد','Sep – Oct',[8,9],'Pick when the green hull splits'],
+    ['Post-harvest','ما بعد الحصاد','Oct – Nov',[9,10],'Clear the hulls. They stain and harbour pests']
+  ]},
+  {id:'quince', title:'Quince stages · أطوار القارص', rows:[
+    ['Dormancy','السكون','Dec – Feb',[11,0,1],'Prune and remove crossing wood'],
+    ['Bloom','التزهير','Apr – May',[3,4],'Watch for frost'],
+    ['Fruit set','عقد الثمار','May – Jun',[4,5],'Irrigate'],
+    ['Ripening','النضج','Sep – Oct',[8,9],'Pick when aromatic. Cook before eating'],
+    ['Post-harvest','ما بعد الحصاد','Oct – Nov',[9,10],'Clear fallen fruit']
+  ]}
+];
+function toggleFruitCard(id){
+  var el = document.getElementById(id);
+  if(!el) return;
+  var open = el.style.display !== 'none';
+  el.style.display = open ? 'none' : 'block';
+  var arrow = document.getElementById(id+'-arrow');
+  if(arrow) arrow.textContent = open ? '▶' : '▼';
+}
+function renderFruitStages(){
+  var box = document.getElementById('fruit-stage-cards');
+  if(!box) return;
+  var month = new Date().getMonth();
+  box.innerHTML = FRUIT_STAGES.map(function(fruit){
+    var current = -1;
+    fruit.rows.forEach(function(row, i){ if(row[3].indexOf(month) >= 0) current = i; });
+    var rows = fruit.rows.map(function(row, i){
+      var on = i === current;
+      return '<tr style="'+(on?'background:var(--green-light);':'')+'"><td><strong>'+(on?'▶ ':'')+row[0]+'</strong>'
+        +(on?' <span class="badge b-green" style="font-size:10px">Current</span>':'')
+        +'<br><span style="color:var(--text3);font-size:11px">'+row[1]+'</span></td>'
+        +'<td>'+row[2]+'</td><td>'+row[4]+'</td></tr>';
+    }).join('');
+    return '<div class="card" style="margin-bottom:14px">'
+      + '<div class="card-head" onclick="toggleFruitCard(\'fruit-'+fruit.id+'\')" style="cursor:pointer;">'
+      + '<h3>'+fruit.title+'</h3><span id="fruit-'+fruit.id+'-arrow">▶</span></div>'
+      + '<div id="fruit-'+fruit.id+'" style="display:none;"><div class="tbl-wrap"><table class="tbl"><thead><tr>'
+      + '<th>Stage · الطور</th><th>Months · الأشهر</th><th>Key actions · الأعمال</th>'
+      + '</tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
+  }).join('');
 }
 var _growthPhoto = '';
 function setGrowthPhoto(input){
