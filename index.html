@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.33</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.34</div>
       </div>
     </div>
   </div>
@@ -2507,6 +2507,7 @@ window._reloadData = function() {
       D.growth      = parsed.growth      || [];
       D.budgets     = parsed.budgets     || {};
       D.seasonReviews = parsed.seasonReviews || {};
+      D.costCatLayout = parsed.costCatLayout || {order:[], hidden:[]};
       D.pruning     = parsed.pruning     || [];
       D.sprays      = parsed.sprays      || [];
       D.frosts      = parsed.frosts      || [];
@@ -8487,31 +8488,45 @@ function renderCostsSummary() {
         html2 += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:2px;"><span>0</span><span>Budget: '+Math.round(totalBudget).toLocaleString()+' DZD</span></div></div>';
       }
       var budgetCats = ['Spraying','Pesticide','Fertiliser','Fertilising','Irrigation','Pruning','Thinning','Labour','Salary','Equipment','Maintenance','Packaging','Transport','Medication','Factures','Other'];
-      var allCats = Array.from(new Set(Object.keys(cats).concat(Object.keys(yrBudget)).concat(isCurrentYear ? budgetCats : [])));
+      if(!D.costCatLayout) D.costCatLayout = {order:[], hidden:[]};
+      if(!D.costCatLayout.order) D.costCatLayout.order = [];
+      if(!D.costCatLayout.hidden) D.costCatLayout.hidden = [];
+      var allCats = Array.from(new Set(budgetCats.concat(Object.keys(cats)).concat(Object.keys(yrBudget))));
+      allCats.forEach(function(c){ if(D.costCatLayout.order.indexOf(c) < 0) D.costCatLayout.order.push(c); });
+      var hiddenSet = D.costCatLayout.hidden;
       allCats.sort(function(a,b){
-        var ia = budgetCats.indexOf(a), ib = budgetCats.indexOf(b);
-        if(ia < 0) ia = 99; if(ib < 0) ib = 99;
-        if(ia !== ib) return ia - ib;
-        return a.localeCompare(b);
+        var ha = hiddenSet.indexOf(a) >= 0, hb = hiddenSet.indexOf(b) >= 0;
+        if(ha !== hb) return ha ? 1 : -1;
+        return D.costCatLayout.order.indexOf(a) - D.costCatLayout.order.indexOf(b);
       });
+      var shownHiddenLabel = false;
       allCats.forEach(function(cat){
         var actual=cats[cat]||0; var budget=parseFloat(yrBudget[cat]||0);
         var barColor=catColors[cat]||'#94a3b8'; var arName=catAr[cat]||cat;
         var over=budget>0&&actual>budget; var pct=budget>0?Math.min(100,Math.round(actual/budget*100)):100;
         var barWidth=budget>0?pct:(actual>0?100:0);
         var isSel = (window._costCatSelected||{})[cat] || false;
+        var isHidden = hiddenSet.indexOf(cat) >= 0;
+        if(isHidden && !shownHiddenLabel){
+          shownHiddenLabel = true;
+          html2 += '<div style="font-size:11px;font-weight:700;color:#64748b;margin:8px 2px 6px;">Hidden · مخفي</div>';
+        }
         var selBorder = isSel ? '2px solid '+barColor : '1px solid '+(over?'#fca5a5':'#f0f0f0');
-        var selBg = isSel ? barColor.replace('#','rgba(').replace(/^rgba\(([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\)$/i, function(_,r,g,b){return 'rgba('+parseInt(r,16)+','+parseInt(g,16)+','+parseInt(b,16)+',0.07)';}) : '#fff';
-        html2 += '<div style="margin-bottom:10px;padding:8px 10px;background:'+(isSel?'#f8fff8':'#fff')+';border-radius:8px;border:'+selBorder+';">';
+        html2 += '<div style="margin-bottom:10px;padding:8px 10px;background:'+(isHidden?'#f8fafc':(isSel?'#f8fff8':'#fff'))+';border-radius:8px;border:'+selBorder+';opacity:'+(isHidden?'0.72':'1')+';">';
         html2 += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">';
+        html2 += '<div style="display:flex;flex-direction:column;gap:2px;">';
+        html2 += '<button type="button" onclick="event.stopPropagation();moveCostCat(\''+cat+'\',-1)" style="border:1px solid #e5e7eb;background:#fff;border-radius:4px;width:22px;height:16px;line-height:12px;font-size:10px;cursor:pointer;padding:0;">▲</button>';
+        html2 += '<button type="button" onclick="event.stopPropagation();moveCostCat(\''+cat+'\',1)" style="border:1px solid #e5e7eb;background:#fff;border-radius:4px;width:22px;height:16px;line-height:12px;font-size:10px;cursor:pointer;padding:0;">▼</button>';
+        html2 += '</div>';
         html2 += '<div style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;padding:2px 0;" onclick="_toggleCostCat(\''+cat+'\')">  ';
         html2 += '<div style="width:10px;height:10px;border-radius:50%;background:'+barColor+';flex-shrink:0;"></div>';
         html2 += '<span style="flex:1;font-size:12px;font-weight:600;color:var(--text2);">'+cat+'<span style="color:var(--text3);font-weight:400;"> · '+arName+'</span></span>';
         html2 += '<span style="font-size:12px;font-weight:700;color:'+barColor+';">'+Math.round(actual).toLocaleString()+' DZD</span>';
         if(budget>0){ var bCol=over?'#ef4444':'var(--text3)'; var bWt=over?'700':'400'; html2 += '<span style="font-size:11px;color:'+bCol+';font-weight:'+bWt+';">/ '+Math.round(budget).toLocaleString()+(over?' ⚠️':'')+' </span>'; }
-        html2 += '</div>'; // end clickable zone
+        html2 += '</div>';
+        html2 += '<button type="button" onclick="event.stopPropagation();toggleCostCatHidden(\''+cat+'\')" style="border:1px solid '+(isHidden?'#86efac':'#e5e7eb')+';background:#fff;color:'+(isHidden?'#166534':'#64748b')+';border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">'+(isHidden?'Show · إظهار':'Hide · إخفاء')+'</button>';
         html2 += '<input type="number" value="'+(budget||'')+'" placeholder="Budget" min="0" step="1000" onchange="setBudget(\''+yr+'\',\''+cat+'\',this.value)" onclick="event.stopPropagation()" style="width:90px;padding:3px 6px;border:1px solid #e5e7eb;border-radius:5px;font-size:11px;color:var(--text2);text-align:right;" title="Set budget for '+cat+'">';
-        html2 += '</div>'; // end flex row
+        html2 += '</div>';
         if(actual>0||budget>0){
           html2 += '<div style="height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;">';
           html2 += '<div style="height:100%;width:'+barWidth+'%;background:'+(over?'#ef4444':barColor)+';border-radius:3px;transition:width .5s;"></div>';
@@ -8986,6 +9001,7 @@ async function forceSyncFromFirebase() {
     D.growth     = remoteData.growth     || [];
     D.budgets    = remoteData.budgets    || {};
     D.seasonReviews = remoteData.seasonReviews || {};
+    D.costCatLayout = remoteData.costCatLayout || {order:[], hidden:[]};
     D.pruning    = remoteData.pruning    || [];
     // Force full UI re-render
     try { renderOverview(); } catch(e) {}
@@ -9068,6 +9084,32 @@ function toggleSeasonReview(yr){
   } else {
     D.seasonReviews[yr] = {closed:true, date:new Date().toISOString().slice(0,10)};
   }
+  persist();
+  renderCostsSummary();
+}
+function moveCostCat(cat, dir){
+  if(!D.costCatLayout) D.costCatLayout = {order:[], hidden:[]};
+  var order = D.costCatLayout.order;
+  var hidden = D.costCatLayout.hidden || [];
+  var isH = hidden.indexOf(cat) >= 0;
+  var group = order.filter(function(c){ return (hidden.indexOf(c) >= 0) === isH; });
+  var i = group.indexOf(cat);
+  var j = i + dir;
+  if(i < 0 || j < 0 || j >= group.length) return;
+  var a = order.indexOf(cat);
+  var b = order.indexOf(group[j]);
+  order[a] = group[j];
+  order[b] = cat;
+  persist();
+  renderCostsSummary();
+}
+function toggleCostCatHidden(cat){
+  if(!D.costCatLayout) D.costCatLayout = {order:[], hidden:[]};
+  if(!D.costCatLayout.hidden) D.costCatLayout.hidden = [];
+  var h = D.costCatLayout.hidden;
+  var i = h.indexOf(cat);
+  if(i >= 0) h.splice(i, 1);
+  else h.push(cat);
   persist();
   renderCostsSummary();
 }
