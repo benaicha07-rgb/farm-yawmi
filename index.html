@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.37</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.38</div>
       </div>
     </div>
   </div>
@@ -828,6 +828,7 @@ function loadLeafletIfNeeded(cb){
 <div class="map-layout">
   <div style="position:relative">
     <div id="farmLeafMap" style="width:100%;height:100%;"></div>
+    <button id="find-me-btn" type="button" onclick="findMeOnMap()" style="position:absolute;top:10px;right:10px;z-index:500;border:none;background:#2563eb;color:#fff;border-radius:20px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);">📍 Find me · موقعي</button>
   </div>
   <div class="map-sp">
     <div class="section-title">Filter · تصفية</div>
@@ -4268,20 +4269,12 @@ function getTINData() {
 var tinAssignMode = false;
 
 function buildTreeIcon(color, block, highlight, pruned) {
-  var size = block ? 14 : 9;
+  var size = highlight ? 16 : 11;
   var ring = pruned === true ? '#16a34a' : (pruned === false ? '#9ca3af' : '');
   var ringCss = ring ? ',0 0 0 3px '+ring : '';
-  var html;
-  if (block) {
-    html = '<div style="position:relative;width:'+size+'px;height:'+size+'px;">'
-      +'<div style="width:'+size+'px;height:'+size+'px;border-radius:50%;background:'+color+';border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.4)'+ringCss+(highlight?',0 0 0 3px '+color+'88':'')+';display:flex;align-items:center;justify-content:center;">'
-      +'<span style="font-size:8px;font-weight:800;color:#fff;line-height:1;">'+block+'</span>'
-      +'</div>'
-      +'</div>';
-  } else {
-    html = '<div style="width:9px;height:9px;border-radius:50%;background:'+color+';border:1px solid rgba(0,0,0,0.3);box-shadow:0 0 2px '+color+'88'+ringCss+(highlight?',0 0 0 3px '+color+'66':'')+';"></div>';
-  }
-  return L.divIcon({className:'', html:html, iconSize:[size,size], iconAnchor:[Math.floor(size/2),Math.floor(size/2)]});
+  var hi = highlight ? ',0 0 0 4px #2563eb' : '';
+  var html = '<div style="width:'+size+'px;height:'+size+'px;border-radius:50%;background:'+color+';border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.45)'+ringCss+hi+';"></div>';
+  return L.divIcon({className:'', html:html, iconSize:[size,size], iconAnchor:[Math.floor(size/2), Math.floor(size/2)]});
 }
 function treePrunes(treeId){
   return (D.pruning||[]).filter(function(p){ return p.treeId === treeId; })
@@ -4383,6 +4376,90 @@ function addTreePruneAfter(treeId){
 function openTreePruneHistory(treeId){
   goPage('tin');
   setTimeout(function(){ openTINDetail(treeId); }, 80);
+}
+var _meMarker = null;
+var _meCircle = null;
+var _nearMarkerRef = null;
+function metersBetween(lat1, lng1, lat2, lng2){
+  var R = 6371000;
+  var p1 = lat1 * Math.PI/180, p2 = lat2 * Math.PI/180;
+  var dp = (lat2-lat1) * Math.PI/180, dl = (lng2-lng1) * Math.PI/180;
+  var x = Math.sin(dp/2)*Math.sin(dp/2) + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
+}
+function nearestOrchardTree(lat, lng){
+  if(!window._treeData || !window._treeData.trees) return null;
+  var best = null, bestM = 1e12;
+  window._treeData.trees.forEach(function(rt){
+    var m = metersBetween(lat, lng, rt.lat, rt.lng);
+    if(m < bestM){ bestM = m; best = rt; }
+  });
+  if(!best) return null;
+  var row = null, rowD = 999;
+  if(typeof TREE_DATA !== 'undefined'){
+    TREE_DATA.forEach(function(t){
+      var d = Math.abs(t[0]-best.lat) + Math.abs(t[1]-best.lng);
+      if(d < rowD){ rowD = d; row = t; }
+    });
+  }
+  return {tree: best, row: row, meters: bestM};
+}
+function highlightNearestTree(row, pruned){
+  if(!row || !window._markerByKey) return;
+  var bestK = null, bestD = 999;
+  Object.keys(window._markerByKey).forEach(function(k){
+    var parts = k.split(',');
+    var d = Math.abs(parseFloat(parts[0]) - row[0]) + Math.abs(parseFloat(parts[1]) - row[1]);
+    if(d < bestD){ bestD = d; bestK = k; }
+  });
+  var ref = bestD < 0.00015 ? window._markerByKey[bestK] : null;
+  if(_nearMarkerRef && _nearMarkerRef !== ref){
+    _nearMarkerRef.marker.setIcon(buildTreeIcon(_nearMarkerRef.color, '', false, _nearMarkerRef.pruned));
+  }
+  if(ref){
+    ref.marker.setIcon(buildTreeIcon(ref.color, '', true, pruned));
+    _nearMarkerRef = ref;
+  }
+}
+function findMeOnMap(){
+  var btn = document.getElementById('find-me-btn');
+  if(!navigator.geolocation){ alert('This device cannot share its location.'); return; }
+  if(!window.leafMap){ if(typeof initFarmMap === 'function') initFarmMap(); }
+  if(btn) btn.textContent = 'Finding…';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    if(btn) btn.textContent = '📍 Find me · موقعي';
+    var lat = pos.coords.latitude, lng = pos.coords.longitude, acc = pos.coords.accuracy || 25;
+    if(_meMarker) leafMap.removeLayer(_meMarker);
+    if(_meCircle) leafMap.removeLayer(_meCircle);
+    var icon = L.divIcon({className:'', html:'<div style="width:16px;height:16px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 7px rgba(37,99,235,.28);"></div>', iconSize:[16,16], iconAnchor:[8,8]});
+    _meMarker = L.marker([lat, lng], {icon:icon, zIndexOffset:2000}).addTo(leafMap);
+    _meCircle = L.circle([lat, lng], {radius:Math.max(acc, 8), color:'#2563eb', weight:1, fillColor:'#2563eb', fillOpacity:0.1}).addTo(leafMap);
+    var near = nearestOrchardTree(lat, lng);
+    var sel = document.getElementById('map-sel');
+    if(!near){ leafMap.setView([lat, lng], 18); return; }
+    var distLabel = near.meters < 1000 ? Math.round(near.meters)+' m' : (near.meters/1000).toFixed(1)+' km';
+    if(near.meters > 400){
+      leafMap.setView([lat, lng], 16);
+      if(sel) sel.innerHTML = '<div style="padding:8px;background:#eff6ff;border-radius:8px;">You are not next to the trees.<br>Nearest tree is <b>'+distLabel+'</b> away.<br>Open this in the orchard.</div>';
+      return;
+    }
+    _tinData = null;
+    var full = getTINData().find(function(tt){ return tt.id === near.tree.id; }) || near.tree;
+    var pruned = treePrunedThisSeason(full.id);
+    if(near.row) highlightNearestTree(near.row, pruned);
+    showMapTreePanel(full);
+    var box = document.getElementById('map-sel');
+    if(box && box.firstChild){
+      var note = document.createElement('div');
+      note.style.cssText = 'font-size:12px;color:#1d4ed8;margin-top:6px;font-weight:700;';
+      note.textContent = 'You are about '+distLabel+' from this tree';
+      box.firstChild.appendChild(note);
+    }
+    leafMap.setView([near.tree.lat, near.tree.lng], 20);
+  }, function(){
+    if(btn) btn.textContent = '📍 Find me · موقعي';
+    alert('Location was blocked. Allow location for this page, then press Find me again.');
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:4000});
 }
 function showMapTreePanel(tree){
   var sel = document.getElementById('map-sel');
