@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.25</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.26</div>
       </div>
     </div>
   </div>
@@ -1401,7 +1401,7 @@ function loadLeafletIfNeeded(cb){
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
       <div style="flex:1;min-width:100px;text-align:center;padding:10px;background:var(--green-light);border-radius:8px;border:1px solid var(--green-mid);">
         <div id="util-ytd" style="font-size:20px;font-weight:800;color:var(--green);">—</div>
-        <div style="font-size:10px;color:var(--text3);">Year to date · إجمالي السنة</div>
+        <div style="font-size:10px;color:var(--text3);">This season · هذا الموسم</div>
       </div>
       <div style="flex:1;min-width:100px;text-align:center;padding:10px;background:#fef3c7;border-radius:8px;border:1px solid #fbbf24;">
         <div id="util-elec-ytd" style="font-size:20px;font-weight:800;color:#d97706;">—</div>
@@ -1449,14 +1449,14 @@ function loadLeafletIfNeeded(cb){
           </select></div>
         <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:2px;">Notes</label>
           <input id="util-notes" placeholder="e.g. Q1 2026" style="width:120px;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;"/></div>
-        <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:2px;">📎 Facture image</label>
-          <input type="file" id="util-facture" accept="image/*" style="display:none" onchange="previewUtilImg('util-facture','util-facture-prev')"/>
-          <button type="button" onclick="document.getElementById('util-facture').click()" style="padding:4px 10px;border:1.5px dashed var(--border);background:var(--surface2);border-radius:6px;font-size:11px;cursor:pointer;">📄 Facture</button>
-          <span id="util-facture-prev" style="font-size:10px;color:var(--green);margin-left:4px;"></span></div>
-        <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:2px;">🧾 Receipt image</label>
-          <input type="file" id="util-receipt" accept="image/*" style="display:none" onchange="previewUtilImg('util-receipt','util-receipt-prev')"/>
-          <button type="button" onclick="document.getElementById('util-receipt').click()" style="padding:4px 10px;border:1.5px dashed var(--border);background:var(--surface2);border-radius:6px;font-size:11px;cursor:pointer;">🧾 Receipt</button>
-          <span id="util-receipt-prev" style="font-size:10px;color:var(--green);margin-left:4px;"></span></div>
+        <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:2px;">📎 Facture images</label>
+          <input type="file" id="util-facture" accept="image/*" multiple style="display:none" onchange="previewUtilFiles('util-facture','util-facture-prev')"/>
+          <button type="button" onclick="document.getElementById('util-facture').click()" style="padding:4px 10px;border:1.5px dashed var(--border);background:var(--surface2);border-radius:6px;font-size:11px;cursor:pointer;">📄 Factures</button>
+          <div id="util-facture-prev" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"></div></div>
+        <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:2px;">🧾 Receipt images</label>
+          <input type="file" id="util-receipt" accept="image/*" multiple style="display:none" onchange="previewUtilFiles('util-receipt','util-receipt-prev')"/>
+          <button type="button" onclick="document.getElementById('util-receipt').click()" style="padding:4px 10px;border:1.5px dashed var(--border);background:var(--surface2);border-radius:6px;font-size:11px;cursor:pointer;">🧾 Receipts</button>
+          <div id="util-receipt-prev" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"></div></div>
         <input type="hidden" id="util-edit-id" value=""/>
         <button onclick="saveUtilityBill(document.getElementById('util-edit-id').value?parseInt(document.getElementById('util-edit-id').value):null)" style="padding:6px 16px;background:var(--green);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;align-self:flex-end;">Add · إضافة</button>
       </div>
@@ -5148,6 +5148,7 @@ function logCost(){
 }
 function deleteCost(id){if(!confirm('Delete this entry? · حذف هذا الإدخال؟'))return;D.costs=D.costs.filter(c=>c.id!==id);deleteCostImgs(id);persist();renderCosts();}
 function renderCosts(){
+  syncPaidUtilityCosts();
   function costTotal(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); }
   function isEmpCost(c){
     if(!c) return false;
@@ -5814,18 +5815,53 @@ function chkDeleteLog(date) {
 
 
 // === UTILITIES ===
+function utilityCostDate(b){
+  if(b && b.due && /^\d{4}-\d{2}-\d{2}$/.test(b.due)) return b.due;
+  var ym = (b && (b.periodTo || b.periodFrom)) || '';
+  if(/^\d{4}-\d{2}$/.test(ym)) return ym + '-01';
+  return new Date().toISOString().slice(0,10);
+}
+function utilImgs(b, type){
+  if(!b) return [];
+  var key = type === 'facture' ? 'factureImgs' : 'receiptImgs';
+  var single = type === 'facture' ? b.factureImg : b.receiptImg;
+  var list = Array.isArray(b[key]) ? b[key].filter(Boolean) : [];
+  if(single && list.indexOf(single) < 0) list = [single].concat(list);
+  return list;
+}
+function syncPaidUtilityCosts(){
+  if(!D.costs) D.costs = [];
+  var changed = false;
+  var names = {electricity:'Electricity · كهرباء', gas:'Gas · غاز', water:'Bridge Water · مياه السد', other:'Other · أخرى'};
+  (D.utilities||[]).forEach(function(b){
+    var id = 'util_' + b.id;
+    var existing = D.costs.find(function(c){ return c.id === id; });
+    if(b.status === 'paid' && b.amount){
+      var date = utilityCostDate(b);
+      var item = names[b.type] || 'Facture';
+      var total = parseFloat(b.amount)||0;
+      if(!existing || existing.date !== date || Number(existing.total) !== total || existing.item !== item){
+        D.costs = D.costs.filter(function(c){ return c.id !== id; });
+        D.costs.push({id:id, date:date, cat:'Factures · فواتير', item:item, applies:'Farm', total:total, notes:b.notes || ((b.periodFrom||'')+' → '+(b.periodTo||''))});
+        changed = true;
+      }
+    } else if(existing){
+      D.costs = D.costs.filter(function(c){ return c.id !== id; });
+      changed = true;
+    }
+  });
+  if(changed) persist();
+}
 function renderUtilitiesCard() {
   var bills = D.utilities || [];
-  var curYear = new Date().getFullYear().toString();
+  var curSy = getSeasonYear(new Date().toISOString().slice(0,10));
   var today = new Date().toISOString().split('T')[0];
 
-  // KPIs
-  var ytdBills = bills.filter(function(b){
-    return b.periodFrom && b.periodFrom.startsWith(curYear);
-  });
-  var ytdTotal = ytdBills.reduce(function(s,b){ return s+(parseFloat(b.amount)||0); },0);
-  var elecTotal = ytdBills.filter(function(b){ return b.type==='electricity'; }).reduce(function(s,b){ return s+(parseFloat(b.amount)||0); },0);
-  var gasTotal = ytdBills.filter(function(b){ return b.type==='gas'; }).reduce(function(s,b){ return s+(parseFloat(b.amount)||0); },0);
+  function inSeason(b){ return getSeasonYear(utilityCostDate(b)) === curSy; }
+  var seasonBills = bills.filter(inSeason);
+  var ytdTotal = seasonBills.reduce(function(s,b){ return s+(parseFloat(b.amount)||0); },0);
+  var elecTotal = seasonBills.filter(function(b){ return b.type==='electricity'; }).reduce(function(s,b){ return s+(parseFloat(b.amount)||0); },0);
+  var gasTotal = seasonBills.filter(function(b){ return b.type==='gas'; }).reduce(function(s,b){ return s+(parseFloat(b.amount)||0); },0);
   var unpaid = bills.filter(function(b){ return b.status==='unpaid'; }).length;
 
   var ytdEl=document.getElementById('util-ytd');
@@ -5916,8 +5952,7 @@ function renderUtilityBills() {
         +'<td style="padding:6px 8px;color:var(--text3);font-size:11px;">'+(b.notes||'')+'</td>'
         +'<td style="padding:6px 8px;"><div style="display:flex;gap:4px;align-items:center;">'
           +'<button onclick="openUtilEditModal('+b.id+')" style="border:none;background:none;cursor:pointer;color:var(--green);font-size:13px;" title="Edit">✏️</button>'
-          +(b.factureImg?'<button onclick="openUtilImg('+b.id+',&apos;facture&apos;)" style="border:none;background:none;cursor:pointer;font-size:13px;" title="View facture">📄</button>':'')
-          +(b.receiptImg?'<button onclick="openUtilImg('+b.id+',&apos;receipt&apos;)" style="border:none;background:none;cursor:pointer;font-size:13px;" title="View receipt">🧾</button>':'')
+          +(utilThumbHtml(b))
           +'<button onclick="toggleUtilityStatus('+b.id+')" style="border:none;background:none;cursor:pointer;color:#6366f1;font-size:11px;font-weight:700;" title="Toggle paid/unpaid">'+(isPaid?'↩':'✓')+'</button>'
           +'<button onclick="deleteUtilityBill('+b.id+')" style="border:none;background:none;cursor:pointer;color:#ccc;font-size:14px;" title="Delete">×</button>'
         +'</div></td></tr>';
@@ -5927,20 +5962,48 @@ function renderUtilityBills() {
   el.innerHTML=html2;
 }
 
-function openUtilImg(id, type) {
+function utilThumbHtml(b){
+  var html = '';
+  utilImgs(b,'facture').forEach(function(src, i){
+    html += '<img src="'+src+'" onclick="openUtilImg('+b.id+',\'facture\','+i+')" style="width:28px;height:28px;object-fit:cover;border-radius:4px;cursor:pointer;border:1px solid #bbf7d0;" title="Facture">';
+  });
+  utilImgs(b,'receipt').forEach(function(src, i){
+    html += '<img src="'+src+'" onclick="openUtilImg('+b.id+',\'receipt\','+i+')" style="width:28px;height:28px;object-fit:cover;border-radius:4px;cursor:pointer;border:1px solid #fed7aa;" title="Receipt">';
+  });
+  return html;
+}
+function openUtilImg(id, type, index) {
   var b=(D.utilities||[]).find(function(x){return x.id===id;});
   if(!b) return;
-  var src=type==='facture'?b.factureImg:b.receiptImg;
-  if(!src) return;
+  var list = utilImgs(b, type);
+  if(!list.length) return;
+  var i = index || 0;
   var lb=document.createElement('div');
-  lb.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10001;display:flex;align-items:center;justify-content:center;cursor:zoom-out;flex-direction:column;gap:12px;';
-  var img=document.createElement('img'); img.src=src;
-  img.style.cssText='max-width:90vw;max-height:80vh;border-radius:8px;box-shadow:0 4px 24px #000;';
+  lb.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10001;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;';
+  var img=document.createElement('img');
+  img.style.cssText='max-width:90vw;max-height:78vh;border-radius:8px;box-shadow:0 4px 24px #000;cursor:zoom-out;';
   var lbl=document.createElement('div');
   lbl.style.cssText='color:#fff;font-size:13px;font-weight:600;';
-  lbl.textContent=(type==='facture'?'📄 Facture':'🧾 Receipt')+' — click anywhere to close';
+  function show(){
+    img.src = list[i];
+    lbl.textContent = (type==='facture'?'📄 Facture':'🧾 Receipt')+' '+(i+1)+' / '+list.length+' — click the photo to close';
+  }
+  show();
+  img.onclick=function(e){ e.stopPropagation(); lb.remove(); };
+  lb.onclick=function(){ lb.remove(); };
+  if(list.length > 1){
+    var prev=document.createElement('button');
+    prev.textContent='◀';
+    prev.style.cssText='position:absolute;left:16px;top:50%;font-size:22px;padding:8px 12px;border:none;border-radius:8px;cursor:pointer;';
+    prev.onclick=function(e){ e.stopPropagation(); i=(i-1+list.length)%list.length; show(); };
+    var next=document.createElement('button');
+    next.textContent='▶';
+    next.style.cssText='position:absolute;right:16px;top:50%;font-size:22px;padding:8px 12px;border:none;border-radius:8px;cursor:pointer;';
+    next.onclick=function(e){ e.stopPropagation(); i=(i+1)%list.length; show(); };
+    lb.appendChild(prev); lb.appendChild(next);
+  }
   lb.appendChild(img); lb.appendChild(lbl);
-  lb.onclick=function(){lb.remove();}; document.body.appendChild(lb);
+  document.body.appendChild(lb);
 }
 
 function openUtilEditModal(id) {
@@ -6094,16 +6157,22 @@ function saveUtilityBill(id) {
   var idxNew = document.getElementById('util-idx-new').value;
   var consumption = (idxOld&&idxNew&&parseFloat(idxNew)>=parseFloat(idxOld)) ? (parseFloat(idxNew)-parseFloat(idxOld)).toFixed(0) : '';
   var entry = {id:id||Date.now(), type:type, periodFrom:periodFrom, periodTo:periodTo||periodFrom, amount:amount, due:due, status:status, notes:notes, idxOld:idxOld, idxNew:idxNew, consumption:consumption};
-  // Preserve existing images if editing
   var existingBill = id ? (D.utilities||[]).find(function(b){ return b.id===id; }) : null;
-  if(existingBill && existingBill.factureImg) entry.factureImg = existingBill.factureImg;
-  if(existingBill && existingBill.receiptImg) entry.receiptImg = existingBill.receiptImg;
-  // Read new images then save
+  entry.factureImgs = existingBill ? utilImgs(existingBill, 'facture') : [];
+  entry.receiptImgs = existingBill ? utilImgs(existingBill, 'receipt') : [];
   var factureFile = document.getElementById('util-facture');
   var receiptFile = document.getElementById('util-receipt');
-  var pendingReads = (factureFile&&factureFile.files.length?1:0) + (receiptFile&&receiptFile.files.length?1:0);
+  function readFiles(fileList, cb){
+    var files = Array.prototype.slice.call(fileList || []);
+    if(!files.length){ cb([]); return; }
+    var out = new Array(files.length), left = files.length;
+    files.forEach(function(file, i){
+      var fr = new FileReader();
+      fr.onload = function(e){ out[i] = e.target.result; if(--left===0) cb(out); };
+      fr.readAsDataURL(file);
+    });
+  }
   function doSaveBill() {
-    if(pendingReads > 0) return;
     if(id) {
       var sidx = D.utilities.findIndex(function(b){ return b.id===id; });
       if(sidx>=0) D.utilities[sidx] = entry;
@@ -6111,47 +6180,32 @@ function saveUtilityBill(id) {
     } else {
       D.utilities.push(entry);
     }
-      // Sync to D.costs for unified yearly summary
-    if(!D.costs) D.costs = [];
-    var utilCostId = 'util_' + entry.id;
-    D.costs = D.costs.filter(function(c){ return c.id !== utilCostId; });
-    if(entry.status === 'paid' && entry.amount) {
-      var typeNames = {electricity:'Electricity · كهرباء', gas:'Gas · غاز', water:'Bridge Water · مياه السد', other:'Utilities · مرافق'};
-      var utilDate = (entry.periodFrom||new Date().getFullYear()+'-01') + '-01';
-      D.costs.push({id:utilCostId, date:utilDate, cat:'Utilities · مرافق', item:typeNames[entry.type]||'Utility', applies:'Farm', total:parseFloat(entry.amount)||0, notes:entry.notes||entry.periodFrom});
-    }
-    persist();
+    syncPaidUtilityCosts();
     renderUtilitiesCard();
-    renderCostsSummary();
-    // Reset form
-  document.getElementById('util-amount').value='';
-  document.getElementById('util-due').value='';
-  document.getElementById('util-notes').value='';
-  document.getElementById('util-status').value='unpaid';
-  document.getElementById('util-idx-old').value='';
-  document.getElementById('util-idx-new').value='';
-  document.getElementById('util-consumption').value='';
+    document.getElementById('util-amount').value='';
+    document.getElementById('util-due').value='';
+    document.getElementById('util-notes').value='';
+    document.getElementById('util-status').value='unpaid';
+    document.getElementById('util-idx-old').value='';
+    document.getElementById('util-idx-new').value='';
+    document.getElementById('util-consumption').value='';
     var fi=document.getElementById('util-facture'); if(fi) fi.value='';
     var ri=document.getElementById('util-receipt'); if(ri) ri.value='';
-    var fp=document.getElementById('util-facture-prev'); if(fp) fp.textContent='';
-    var rp=document.getElementById('util-receipt-prev'); if(rp) rp.textContent='';
+    var fp=document.getElementById('util-facture-prev'); if(fp) fp.innerHTML='';
+    var rp=document.getElementById('util-receipt-prev'); if(rp) rp.innerHTML='';
     var eid2=document.getElementById('util-edit-id'); if(eid2) eid2.value='';
-    renderUtilitiesCard();
-    renderCostsSummary();
-    showToast('⚡ Bill saved · تم الحفظ');
+    if(typeof renderCosts === 'function') renderCosts();
+    showToast('🧾 Bill saved · تم الحفظ');
   }
-  // Trigger file reading
-  if(factureFile&&factureFile.files.length){
-    var fr1=new FileReader();
-    fr1.onload=function(e){ entry.factureImg=e.target.result; pendingReads--; doSaveBill(); };
-    fr1.readAsDataURL(factureFile.files[0]);
-  }
-  if(receiptFile&&receiptFile.files.length){
-    var fr2=new FileReader();
-    fr2.onload=function(e){ entry.receiptImg=e.target.result; pendingReads--; doSaveBill(); };
-    fr2.readAsDataURL(receiptFile.files[0]);
-  }
-  doSaveBill(); // runs immediately if no files, or after both readers complete
+  readFiles(factureFile && factureFile.files, function(imgs){
+    entry.factureImgs = entry.factureImgs.concat(imgs);
+    readFiles(receiptFile && receiptFile.files, function(imgs2){
+      entry.receiptImgs = entry.receiptImgs.concat(imgs2);
+      delete entry.factureImg;
+      delete entry.receiptImg;
+      doSaveBill();
+    });
+  });
 }
 
 function editUtilityBill(id) {
@@ -6169,20 +6223,56 @@ function editUtilityBill(id) {
   calcUtilConsumption();
   // Store id for update-in-place (don't remove the bill)
   var eid = document.getElementById('util-edit-id'); if(eid) eid.value = id;
-  // Show existing images with remove option
-  var fp2=document.getElementById('util-facture-prev');
-  if(fp2) fp2.innerHTML = b.factureImg ? '📄 <a href="#" onclick="deleteUtilImg('+id+',\'facture\');return false;" style="color:#ef4444;font-size:10px;">✕ remove</a>' : '';
-  var rp2=document.getElementById('util-receipt-prev');
-  if(rp2) rp2.innerHTML = b.receiptImg ? '🧾 <a href="#" onclick="deleteUtilImg('+id+',\'receipt\');return false;" style="color:#ef4444;font-size:10px;">✕ remove</a>' : '';
+  paintSavedThumbs('util-facture-prev', b, 'facture');
+  paintSavedThumbs('util-receipt-prev', b, 'receipt');
   // Scroll to form
   var form = document.getElementById('util-period-from');
   if(form) form.scrollIntoView({behavior:'smooth', block:'nearest'});
   showToast('✏️ Edit mode · تعديل');
 }
 
-function deleteUtilImg(id, type) {
+function paintSavedThumbs(prevId, b, type){
+  var box = document.getElementById(prevId);
+  if(!box || !b) return;
+  box.innerHTML = '';
+  utilImgs(b, type).forEach(function(src, i){
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;display:inline-block;';
+    var img = document.createElement('img');
+    img.src = src;
+    img.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid #e5e7eb;';
+    img.onclick = function(){ openUtilImg(b.id, type, i); };
+    var x = document.createElement('span');
+    x.textContent = '×';
+    x.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border-radius:50%;width:16px;height:16px;line-height:16px;font-size:11px;text-align:center;cursor:pointer;';
+    x.onclick = function(e){ e.stopPropagation(); deleteUtilImg(b.id, type, i); paintSavedThumbs(prevId, b, type); };
+    wrap.appendChild(img); wrap.appendChild(x);
+    box.appendChild(wrap);
+  });
+}
+function previewUtilFiles(inputId, prevId){
+  var input = document.getElementById(inputId);
+  var box = document.getElementById(prevId);
+  if(!input || !box) return;
+  box.innerHTML = '';
+  Array.prototype.forEach.call(input.files||[], function(file){
+    var url = URL.createObjectURL(file);
+    var img = document.createElement('img');
+    img.src = url;
+    img.title = file.name;
+    img.style.cssText = 'width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid #e5e7eb;';
+    img.onclick = function(){ window.open(url, '_blank'); };
+    box.appendChild(img);
+  });
+}
+function deleteUtilImg(id, type, index) {
   var b = (D.utilities||[]).find(function(x){ return x.id===id; });
   if(!b) return;
+  var key = type==='facture' ? 'factureImgs' : 'receiptImgs';
+  var list = utilImgs(b, type);
+  if(typeof index === 'number') list.splice(index, 1);
+  else list = [];
+  b[key] = list;
   if(type==='facture') delete b.factureImg;
   else delete b.receiptImg;
   persist();
@@ -6200,18 +6290,8 @@ function toggleUtilityStatus(id) {
   var b = (D.utilities||[]).find(function(x){ return x.id===id; });
   if(!b) return;
   b.status = b.status==='paid' ? 'unpaid' : 'paid';
-  // Sync to D.costs
-  var utilCostId2 = 'util_' + b.id;
-  D.costs = (D.costs||[]).filter(function(c){ return c.id !== utilCostId2; });
-  if(b.status==='paid' && b.amount) {
-    var typeNames2={electricity:'Electricity · كهرباء',gas:'Gas · غاز',water:'Bridge Water · مياه السد',other:'Utilities · مرافق'};
-    var utilDate2=(b.periodFrom||new Date().getFullYear()+'-01')+'-01';
-    D.costs.push({id:utilCostId2, date:utilDate2, cat:'Utilities · مرافق', item:typeNames2[b.type]||'Utility', applies:'Farm', total:parseFloat(b.amount)||0, notes:b.notes||b.periodFrom});
-  }
-  persist();
-  renderUtilityBills();
+  syncPaidUtilityCosts();
   renderUtilitiesCard();
-  renderCostsSummary();
   showToast(b.status==='paid' ? '✅ Marked as paid · تم الدفع' : '⏳ Marked as unpaid · غير مدفوع');
 }
 
