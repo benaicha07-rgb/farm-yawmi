@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.32</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.33</div>
       </div>
     </div>
   </div>
@@ -8415,6 +8415,7 @@ function renderCostsSummary() {
     'Packaging':'#ec4899','Transport':'#0ea5e9','Other':'#94a3b8',
     'Spraying':'#f97316','Pruning':'#84cc16','Thinning':'#fb923c',
     'Medication':'#e879f9','Monitoring':'#06b6d4','Harvest':'#16a34a',
+    'Salary':'#6366f1','Factures':'#64748b',
     'Salary · الراتب':'#6366f1','Utilities · مرافق':'#f59e0b'
   };
   var catAr = {
@@ -8423,7 +8424,7 @@ function renderCostsSummary() {
     'Packaging':'تعبئة','Transport':'نقل','Other':'أخرى',
     'Spraying':'رش','Pruning':'تقليم','Thinning':'ترقيق',
     'Medication':'أدوية','Monitoring':'مراقبة','Harvest':'حصاد',
-    'Salary · الراتب':'رواتب','Utilities · مرافق':'مرافق'
+    'Salary · الراتب':'رواتب','Salary':'راتب','Utilities · مرافق':'مرافق','Factures':'فواتير'
   };
   var html2 = '<style>.season-tip .season-pop{display:none;position:absolute;left:0;top:100%;margin-top:6px;z-index:40;min-width:260px;max-width:380px;max-height:240px;overflow:auto;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:8px 10px;font-size:12px;font-weight:500;color:#111;}.season-tip:hover .season-pop{display:block;}</style>';
   Object.keys(years).sort(function(a,b){
@@ -8485,7 +8486,14 @@ function renderCostsSummary() {
         html2 += '<div style="height:100%;width:'+yrBarPct+'%;background:'+(yrOver2?'#ef4444':yrAccent)+';border-radius:4px;transition:width .5s;"></div></div>';
         html2 += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:2px;"><span>0</span><span>Budget: '+Math.round(totalBudget).toLocaleString()+' DZD</span></div></div>';
       }
-      var allCats = Array.from(new Set(Object.keys(cats).concat(Object.keys(yrBudget)))).sort();
+      var budgetCats = ['Spraying','Pesticide','Fertiliser','Fertilising','Irrigation','Pruning','Thinning','Labour','Salary','Equipment','Maintenance','Packaging','Transport','Medication','Factures','Other'];
+      var allCats = Array.from(new Set(Object.keys(cats).concat(Object.keys(yrBudget)).concat(isCurrentYear ? budgetCats : [])));
+      allCats.sort(function(a,b){
+        var ia = budgetCats.indexOf(a), ib = budgetCats.indexOf(b);
+        if(ia < 0) ia = 99; if(ib < 0) ib = 99;
+        if(ia !== ib) return ia - ib;
+        return a.localeCompare(b);
+      });
       allCats.forEach(function(cat){
         var actual=cats[cat]||0; var budget=parseFloat(yrBudget[cat]||0);
         var barColor=catColors[cat]||'#94a3b8'; var arName=catAr[cat]||cat;
