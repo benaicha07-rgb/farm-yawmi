@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.28</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.29</div>
       </div>
     </div>
   </div>
@@ -1140,8 +1140,12 @@ function loadLeafletIfNeeded(cb){
 
 <!-- ═══ HARVEST ═══ -->
 <div id="page-harvest" class="page">
-  <div class="form-card">
-    <div class="card-head"><h3>Log harvest · تسجيل الحصاد</h3></div>
+  <div class="form-card" id="log-harvest-card">
+    <div class="card-head" style="display:flex;align-items:center;justify-content:space-between;">
+      <h3>Log harvest · تسجيل الحصاد</h3>
+      <button type="button" class="btn btn-sm" onclick="toggleHarvestPanel('log-harvest-body','log-harvest-card','hv_form_open')">Toggle · إخفاء/إظهار</button>
+    </div>
+    <div id="log-harvest-body" style="display:none">
     <div class="form-grid">
       <div class="fg"><label>Date</label><input type="date" id="hv-date"></div>
       <div class="fg"><label>Species · النوع</label>
@@ -1178,6 +1182,7 @@ function loadLeafletIfNeeded(cb){
       <div class="fg" style="display:flex;align-items:flex-end;padding-bottom:8px;"><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="hv-paid"> Paid · مدفوع</label></div>
     </div>
     <button class="btn btn-primary" style="width:100%" onclick="logHarvest()">Log harvest · تسجيل الحصاد</button>
+    </div>
   </div>
   <div id="spray-hold"></div>
   <div id="fruit-hold"></div>
@@ -5028,7 +5033,8 @@ function renderSprayBoard(){
     var waiting = s.safeDate && s.safeDate > today;
     return '<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:6px 8px;">'+s.date+'</td><td style="padding:6px 8px;">'+s.product+'</td><td style="padding:6px 8px;">'+s.block+'</td><td style="padding:6px 8px;">'+(s.dose||'—')+'</td><td style="padding:6px 8px;color:'+(waiting?'#b91c1c':'#15803d')+';font-weight:700;">'+(s.safeDate||'—')+'</td><td style="padding:6px 8px;"><button class="btn btn-sm" style="color:#ef4444" onclick="deleteSpray('+s.id+')">×</button></td></tr>';
   }).join('');
-  box.innerHTML = warn + '<div class="card" style="margin-bottom:14px;"><div class="card-head"><h3>🧴 Spray safety · أمان الرش</h3></div><div style="padding:12px 14px;">'
+  var sprayOpen = localStorage.getItem('spray_panel') === '1';
+  box.innerHTML = warn + '<div class="card" id="spray-card" style="margin-bottom:14px;'+(sprayOpen?'border:2px solid #f97316;box-shadow:0 0 0 4px rgba(249,115,22,.18);':'')+'"><div class="card-head" style="display:flex;align-items:center;justify-content:space-between;"><h3>🧴 Spray safety · أمان الرش</h3><button type="button" class="btn btn-sm" onclick="toggleHarvestPanel(\'spray-body\',\'spray-card\',\'spray_panel\')">Toggle · إخفاء/إظهار</button></div><div id="spray-body" style="padding:12px 14px;display:'+(sprayOpen?'block':'none')+';">'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">'
     + '<div class="fg"><label>Date</label><input type="date" id="sp-date"></div>'
     + '<div class="fg"><label>Product · المنتج</label><input id="sp-product" placeholder="e.g. copper"></div>'
@@ -5068,7 +5074,8 @@ function renderFruitBoard(){
   var hist = (D.fruitCounts||[]).slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); }).slice(0,8).map(function(c){
     return '<tr style="border-bottom:1px solid #f3f4f6;"><td style="padding:6px 8px;">'+c.date+'</td><td style="padding:6px 8px;">'+c.block+'</td><td style="padding:6px 8px;">'+c.perTree+' / tree</td><td style="padding:6px 8px;">'+(c.grams||150)+' g</td><td style="padding:6px 8px;">'+(c.sample||'—')+' trees</td><td><button class="btn btn-sm" style="color:#ef4444" onclick="deleteFruitCount('+c.id+')">×</button></td></tr>';
   }).join('');
-  box.innerHTML = '<div class="card" style="margin-bottom:14px;"><div class="card-head"><h3>🍎 Fruit count · عد الثمار</h3></div><div style="padding:12px 14px;">'
+  var fruitOpen = localStorage.getItem('fruit_panel') === '1';
+  box.innerHTML = '<div class="card" id="fruit-card" style="margin-bottom:14px;'+(fruitOpen?'border:2px solid #f97316;box-shadow:0 0 0 4px rgba(249,115,22,.18);':'')+'"><div class="card-head" style="display:flex;align-items:center;justify-content:space-between;"><h3>🍎 Fruit count · عد الثمار</h3><button type="button" class="btn btn-sm" onclick="toggleHarvestPanel(\'fruit-body\',\'fruit-card\',\'fruit_panel\')">Toggle · إخفاء/إظهار</button></div><div id="fruit-body" style="padding:12px 14px;display:'+(fruitOpen?'block':'none')+';">'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">'+lines+'</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">'
     + '<div class="fg"><label>Date</label><input type="date" id="fc-date"></div>'
@@ -5251,6 +5258,7 @@ function renderHarvest(){
   ensureFarmExtras();
   renderSprayBoard();
   renderFruitBoard();
+  applyStoredPanel('log-harvest-body','log-harvest-card','hv_form_open');
   (D.harvest||[]).forEach(function(h){ if(!h.category) h.category = 'unclassified'; });
 
   var now = new Date();
@@ -5639,7 +5647,7 @@ function renderEmployeeLog() {
   });
 
   var html = '';
-  Object.keys(seasons).sort(function(a,b){ return Number(b) - Number(a); }).forEach(function(sy){
+  Object.keys(seasons).sort(function(a,b){ return Number(a) - Number(b); }).forEach(function(sy){
     var rows = seasons[sy].slice().sort(function(a,b){ return (b.month||'').localeCompare(a.month||''); });
     var isCur = parseInt(sy, 10) === curSy;
     var sKey = 'emp_s_' + sy;
@@ -6657,6 +6665,20 @@ function toggleCostPanel(bodyId, cardId){
   var card = document.getElementById(cardId);
   if(!body || !card) return;
   var open = body.style.display !== 'none';
+  card.style.border = open ? '2px solid #f97316' : '';
+  card.style.boxShadow = open ? '0 0 0 4px rgba(249,115,22,.18)' : '';
+}
+function toggleHarvestPanel(bodyId, cardId, key){
+  toggleCostPanel(bodyId, cardId);
+  var body = document.getElementById(bodyId);
+  if(key && body) localStorage.setItem(key, body.style.display === 'none' ? '0' : '1');
+}
+function applyStoredPanel(bodyId, cardId, key){
+  var body = document.getElementById(bodyId);
+  var card = document.getElementById(cardId);
+  if(!body || !card) return;
+  var open = localStorage.getItem(key) === '1';
+  body.style.display = open ? 'block' : 'none';
   card.style.border = open ? '2px solid #f97316' : '';
   card.style.boxShadow = open ? '0 0 0 4px rgba(249,115,22,.18)' : '';
 }
