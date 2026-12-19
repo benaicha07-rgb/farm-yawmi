@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.24</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.25</div>
       </div>
     </div>
   </div>
@@ -1250,10 +1250,10 @@ function loadLeafletIfNeeded(cb){
 
 <!-- ═══ COSTS ═══ -->
 <div id="page-costs" class="page">
-<div class="form-card">
+<div class="form-card" id="add-cost-card">
     <div class="card-head" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;">
       <h3>Add Cost · إضافة تكلفة</h3>
-      <button class="btn btn-sm" onclick="toggleEl('add-entry-body')">Toggle · إخفاء/إظهار</button>
+      <button class="btn btn-sm" onclick="toggleCostPanel('add-entry-body','add-cost-card')">Toggle · إخفاء/إظهار</button>
     </div>
     <div id="add-entry-body" style="display:none">
     <div class="form-grid">
@@ -1316,7 +1316,7 @@ function loadLeafletIfNeeded(cb){
 <div class="card" style="margin-bottom:14px;margin-top:20px" id="employee-card">
   <div class="card-head">
     <h3>👤 Employee · الموظف</h3>
-    <button class="btn btn-sm" onclick="toggleEl('employee-body')">Toggle · إخفاء/إظهار</button>
+    <button class="btn btn-sm" onclick="toggleCostPanel('employee-body','employee-card')">Toggle · إخفاء/إظهار</button>
   </div>
   <div id="employee-body" style="display:none">
     <!-- Employee info bar -->
@@ -1392,8 +1392,8 @@ function loadLeafletIfNeeded(cb){
 <!-- Utilities card -->
 <div class="card" style="margin-bottom:14px" id="utilities-card">
   <div class="card-head">
-    <h3>⚡ Utilities · المرافق</h3>
-    <button class="btn btn-sm" onclick="toggleEl('utilities-body')">Toggle · إخفاء/إظهار</button>
+    <h3>🧾 Factures · الفواتير</h3>
+    <button class="btn btn-sm" onclick="toggleCostPanel('utilities-body','utilities-card')">Toggle · إخفاء/إظهار</button>
   </div>
   <div id="utilities-body" style="display:none">
 
@@ -1425,7 +1425,7 @@ function loadLeafletIfNeeded(cb){
           <select id="util-type" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;min-width:130px;">
             <option value="electricity">⚡ Electricity · كهرباء</option>
             <option value="gas">🔥 Gas · غاز</option>
-            <option value="water">💧 Water · ماء</option>
+            <option value="water">💧 Bridge Water · مياه السد</option>
             <option value="other">📋 Other · أخرى</option>
           </select></div>
         <div><label style="font-size:11px;color:var(--text3);display:block;margin-bottom:2px;">Period · الفترة</label>
@@ -1468,19 +1468,19 @@ function loadLeafletIfNeeded(cb){
 </div>
 
   <!-- Yearly Summary -->
-  <div class="card" style="margin-bottom:14px">
+  <div class="card" style="margin-bottom:14px" id="yearly-cost-card">
     <div class="card-head">
       <h3>📊 Yearly cost summary · ملخص التكاليف السنوية</h3>
-      <button class="btn btn-sm" onclick="toggleEl('costs-yearly-summary');renderCostsSummary()">Toggle · إخفاء/إظهار</button>
+      <button class="btn btn-sm" onclick="toggleCostPanel('costs-yearly-summary','yearly-cost-card');renderCostsSummary()">Toggle · إخفاء/إظهار</button>
     </div>
     <div id="costs-cat-filter" style="display:none;padding:10px 14px 0;"></div>
     <div id="costs-yearly-summary" style="display:none"></div>
   </div>
   <div class="kpi-strip" style="margin-bottom:14px">
-    <div class="kpi"><div class="kpi-val" id="c-total">16,517</div><div class="kpi-label">Total DZD · الإجمالي</div></div>
-    <div class="kpi"><div class="kpi-val" id="c-tree">33</div><div class="kpi-label">Per tree · لكل شجرة</div></div>
-    <div class="kpi"><div class="kpi-val" id="c-top">Fertiliser</div><div class="kpi-label">Top category · أعلى فئة</div></div>
-    <div class="kpi"><div class="kpi-val" id="c-count">4</div><div class="kpi-label">Entries · إدخالات</div></div>
+    <div class="kpi"><div class="kpi-val" id="c-total">0</div><div class="kpi-label">Farm · المزرعة</div></div>
+    <div class="kpi"><div class="kpi-val" id="c-emp" style="color:#4f46e5">0</div><div class="kpi-label">Employee · الموظف</div></div>
+    <div class="kpi"><div class="kpi-val" id="c-tree">0</div><div class="kpi-label">Per tree · لكل شجرة</div></div>
+    <div class="kpi"><div class="kpi-val" id="c-count">0</div><div class="kpi-label">Entries · إدخالات</div></div>
   </div>
   <div id="costs-seasons" style="margin-bottom:14px;"></div>
 </div>
@@ -2548,7 +2548,7 @@ function syncLegacyCostsData() {
       var utilCostId = 'util_' + b.id;
       var exists = D.costs.find(function(c){ return c.id === utilCostId; });
       if(!exists) {
-        var typeNames = {electricity:'Electricity · كهرباء', gas:'Gas · غاز', water:'Water · ماء', other:'Utilities · مرافق'};
+        var typeNames = {electricity:'Electricity · كهرباء', gas:'Gas · غاز', water:'Bridge Water · مياه السد', other:'Utilities · مرافق'};
         var utilDate = (b.periodFrom||new Date().getFullYear()+'-01') + '-01';
         D.costs.push({id:utilCostId, date:utilDate, cat:'Utilities · مرافق',
           item:typeNames[b.type]||'Utility', applies:'Farm',
@@ -5149,21 +5149,43 @@ function logCost(){
 function deleteCost(id){if(!confirm('Delete this entry? · حذف هذا الإدخال؟'))return;D.costs=D.costs.filter(c=>c.id!==id);deleteCostImgs(id);persist();renderCosts();}
 function renderCosts(){
   function costTotal(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); }
+  function isEmpCost(c){
+    if(!c) return false;
+    if(String(c.id||'').indexOf('sal_') === 0) return true;
+    var cat = (c.cat||'').split('·')[0].trim().toLowerCase();
+    return cat === 'salary';
+  }
+  function splitSum(rows){
+    var farm = 0, emp = 0, farmN = 0, empN = 0;
+    rows.forEach(function(c){
+      var v = costTotal(c);
+      if(isEmpCost(c)){ emp += v; empN++; }
+      else { farm += v; farmN++; }
+    });
+    return {farm:farm, emp:emp, farmN:farmN, empN:empN};
+  }
+  function splitLine(sp, entries){
+    return '<span style="color:#15803d;">Farm '+Math.round(sp.farm).toLocaleString()+'</span>'
+      + ' · <span style="color:#4f46e5;">Employee '+Math.round(sp.emp).toLocaleString()+'</span>'
+      + ' · ' + entries + ' entries';
+  }
   var all = D.costs || [];
   var now = new Date();
   var curSy = getSeasonYear(now.toISOString().slice(0,10));
   var current = all.filter(function(c){ return getSeasonYear(c.date) === curSy; });
-  var total = current.reduce(function(s,c){ return s + costTotal(c); }, 0);
-  var elT = document.getElementById('c-total'); if(elT){ elT.textContent = Math.round(total).toLocaleString(); var lab = elT.nextElementSibling; if(lab) lab.textContent = 'Season '+curSy+' · DZD'; }
-  var elTr = document.getElementById('c-tree'); if(elTr) elTr.textContent = current.length ? Math.round(total/494).toLocaleString() : '0';
-  var elC = document.getElementById('c-count'); if(elC) elC.textContent = current.length;
-  var elTop = document.getElementById('c-top');
-  if(current.length){
-    var cats = {};
-    current.forEach(function(c){ var k = (c.cat||'').split('·')[0].trim() || 'Other'; cats[k] = (cats[k]||0) + costTotal(c); });
-    var top = Object.entries(cats).sort(function(a,b){ return b[1]-a[1]; })[0];
-    if(elTop && top) elTop.textContent = top[0];
-  } else if(elTop){ elTop.textContent = '—'; }
+  var curSplit = splitSum(current);
+  var elT = document.getElementById('c-total');
+  if(elT){
+    elT.textContent = Math.round(curSplit.farm).toLocaleString();
+    var lab = elT.nextElementSibling;
+    if(lab) lab.textContent = 'Farm · Season '+curSy;
+  }
+  var elEmp = document.getElementById('c-emp');
+  if(elEmp) elEmp.textContent = Math.round(curSplit.emp).toLocaleString();
+  var elTr = document.getElementById('c-tree');
+  if(elTr) elTr.textContent = Math.round(curSplit.farm/494).toLocaleString();
+  var elC = document.getElementById('c-count');
+  if(elC) elC.textContent = curSplit.farmN + ' + ' + curSplit.empN;
 
   var box = document.getElementById('costs-seasons');
   if(!box) return;
@@ -5184,12 +5206,13 @@ function renderCosts(){
     var isCur = parseInt(sy) === curSy;
     var range = 'Nov ' + (parseInt(sy)-1) + ' – Oct ' + sy;
     var sum = rows.reduce(function(s,c){ return s + costTotal(c); }, 0);
+    var sp = splitSum(rows);
     var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
     var bg = isCur ? '#fff7ed' : '#f0fdf4';
     html += '<div style="border:1px solid ' + (isCur?'#fdba74':'#bbf7d0') + ';border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">';
     html += '<div onclick="toggleCostSeason(\'' + sKey + '\')" style="background:' + bg + ';padding:14px;cursor:pointer;font-weight:700;font-size:15px;">';
     html += '<span style="margin-right:8px;">' + (sOpen?'▼':'▶') + '</span> Season ' + sy + badge;
-    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">' + range + ' · ' + Math.round(sum).toLocaleString() + ' DZD · ' + rows.length + ' entries</div>';
+    html += '<div style="font-size:12px;font-weight:500;color:#374151;margin-top:4px;margin-left:22px;">' + range + ' · ' + splitLine(sp, rows.length) + '</div>';
     html += '</div>';
     if(sOpen){
       var monthOrder = [];
@@ -5834,7 +5857,7 @@ function renderUtilityBills() {
   var bills = (D.utilities||[]).slice().sort(function(a,b){ return b.periodFrom.localeCompare(a.periodFrom); });
   if(!bills.length) { el.innerHTML='<div class="empty" style="font-size:12px;">No utility bills yet</div>'; return; }
   var typeIcons={electricity:'⚡',gas:'🔥',water:'💧',other:'📋'};
-  var typeLabels={electricity:'Electricity',gas:'Gas',water:'Water',other:'Other'};
+  var typeLabels={electricity:'Electricity',gas:'Gas',water:'Bridge Water · مياه السد',other:'Other'};
   var today=new Date().toISOString().split('T')[0];
   var QUARTER_NAMES=['','Q1 · Jan–Mar','Q2 · Apr–Jun','Q3 · Jul–Sep','Q4 · Oct–Dec'];
   var groups={};
@@ -5924,7 +5947,7 @@ function openUtilEditModal(id) {
   var b=(D.utilities||[]).find(function(x){return x.id===id;});
   if(!b) return;
   var typeOptions=['electricity','gas','water','other'];
-  var typeLabels2={electricity:'⚡ Electricity · كهرباء',gas:'🔥 Gas · غاز',water:'💧 Water · ماء',other:'📋 Other · أخرى'};
+  var typeLabels2={electricity:'⚡ Electricity · كهرباء',gas:'🔥 Gas · غاز',water:'💧 Bridge Water · مياه السد',other:'📋 Other · أخرى'};
   var typeOpts=typeOptions.map(function(t){return '<option value="'+t+'"'+(b.type===t?' selected':'')+'>'+typeLabels2[t]+'</option>';}).join('');
   var bodyHtml='<div style="font-size:15px;font-weight:700;color:var(--text);margin-bottom:16px;">⚡ Edit Bill · تعديل الفاتورة</div>'
     +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">'
@@ -5993,7 +6016,7 @@ function openUtilEditModal(id) {
       var uid='util_'+id;
       D.costs=(D.costs||[]).filter(function(c){return c.id!==uid;});
       if(updatedBill.status==='paid'&&updatedBill.amount){
-        var tNames={electricity:'Electricity · كهرباء',gas:'Gas · غاز',water:'Water · ماء',other:'Utilities · مرافق'};
+        var tNames={electricity:'Electricity · كهرباء',gas:'Gas · غاز',water:'Bridge Water · مياه السد',other:'Utilities · مرافق'};
         D.costs.push({id:uid,date:(updatedBill.periodFrom||'2026-01')+'-01',cat:'Utilities · مرافق',item:tNames[updatedBill.type]||'Utility',applies:'Farm',total:parseFloat(updatedBill.amount)||0,notes:updatedBill.notes||updatedBill.periodFrom});
       }
       persist();
@@ -6026,7 +6049,7 @@ function toggleUtilityStatus(id) {
   var uid='util_'+id;
   D.costs=(D.costs||[]).filter(function(c){return c.id!==uid;});
   if(b.status==='paid'&&b.amount){
-    var tN={electricity:'Electricity · كهرباء',gas:'Gas · غاز',water:'Water · ماء',other:'Utilities · مرافق'};
+    var tN={electricity:'Electricity · كهرباء',gas:'Gas · غاز',water:'Bridge Water · مياه السد',other:'Utilities · مرافق'};
     D.costs.push({id:uid,date:(b.periodFrom||'2026-01')+'-01',cat:'Utilities · مرافق',item:tN[b.type]||'Utility',applies:'Farm',total:parseFloat(b.amount)||0,notes:b.notes||b.periodFrom});
   }
   persist();
@@ -6093,7 +6116,7 @@ function saveUtilityBill(id) {
     var utilCostId = 'util_' + entry.id;
     D.costs = D.costs.filter(function(c){ return c.id !== utilCostId; });
     if(entry.status === 'paid' && entry.amount) {
-      var typeNames = {electricity:'Electricity · كهرباء', gas:'Gas · غاز', water:'Water · ماء', other:'Utilities · مرافق'};
+      var typeNames = {electricity:'Electricity · كهرباء', gas:'Gas · غاز', water:'Bridge Water · مياه السد', other:'Utilities · مرافق'};
       var utilDate = (entry.periodFrom||new Date().getFullYear()+'-01') + '-01';
       D.costs.push({id:utilCostId, date:utilDate, cat:'Utilities · مرافق', item:typeNames[entry.type]||'Utility', applies:'Farm', total:parseFloat(entry.amount)||0, notes:entry.notes||entry.periodFrom});
     }
@@ -6181,7 +6204,7 @@ function toggleUtilityStatus(id) {
   var utilCostId2 = 'util_' + b.id;
   D.costs = (D.costs||[]).filter(function(c){ return c.id !== utilCostId2; });
   if(b.status==='paid' && b.amount) {
-    var typeNames2={electricity:'Electricity · كهرباء',gas:'Gas · غاز',water:'Water · ماء',other:'Utilities · مرافق'};
+    var typeNames2={electricity:'Electricity · كهرباء',gas:'Gas · غاز',water:'Bridge Water · مياه السد',other:'Utilities · مرافق'};
     var utilDate2=(b.periodFrom||new Date().getFullYear()+'-01')+'-01';
     D.costs.push({id:utilCostId2, date:utilDate2, cat:'Utilities · مرافق', item:typeNames2[b.type]||'Utility', applies:'Farm', total:parseFloat(b.amount)||0, notes:b.notes||b.periodFrom});
   }
@@ -6232,6 +6255,15 @@ function goPage(id,btn){
 
 // === UTILS ===
 function toggleEl(id){const el=document.getElementById(id);el.style.display=el.style.display==='none'?'block':'none';}
+function toggleCostPanel(bodyId, cardId){
+  toggleEl(bodyId);
+  var body = document.getElementById(bodyId);
+  var card = document.getElementById(cardId);
+  if(!body || !card) return;
+  var open = body.style.display !== 'none';
+  card.style.border = open ? '2px solid #f97316' : '';
+  card.style.boxShadow = open ? '0 0 0 4px rgba(249,115,22,.18)' : '';
+}
 function exportData(){const b=new Blob([JSON.stringify(D,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='farm_yawmi_'+new Date().toISOString().split('T')[0]+'.json';a.click();}
 function importData(e){
   const f=e.target.files[0];if(!f)return;
@@ -9225,7 +9257,7 @@ function renderLibrary(){
     if(open){
       rows.forEach(function(item){
         var r = item.r;
-        html += '<div style="padding:12px 14px;border-top:1px solid #f3f4f6;'+(r.viewed?'opacity:.65;':'')+'">';
+        html += '<div style="padding:12px 14px;border-top:1px solid '+(r.viewed?'#bbf7d0':'#f3f4f6')+';background:'+(r.viewed?'#f0fdf4':'#fff')+';">';
         html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">';
         html += '<div style="flex:1;min-width:0;">';
         html += '<div style="font-size:14px;font-weight:600;">'+typeIcons[r.type]+' <a href="'+r.url+'" target="_blank" style="color:var(--green);text-decoration:none;">'+r.title+'</a></div>';
