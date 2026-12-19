@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.23</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.24</div>
       </div>
     </div>
   </div>
@@ -1126,10 +1126,7 @@ function loadLeafletIfNeeded(cb){
       </div>
     </div>
   <div class="section-title" style="margin-top:4px">Irrigation history · سجل الري</div>
-  <div class="tbl-wrap">
-    <table class="tbl"><thead><tr><th>Date</th><th>Block</th><th>Method</th><th>Duration</th><th>Notes</th><th></th></tr></thead>
-    <tbody id="irrig-body"><tr><td colspan="6" style="text-align:center;padding:20px;color:#9ca3af;">Loading...</td></tr></tbody></table>
-  </div>
+  <div id="irrig-seasons"></div>
 </div>
 
 <!-- ═══ HARVEST ═══ -->
@@ -2849,15 +2846,17 @@ function buildAlerts(){
   const today=now.toISOString().split('T')[0];
   const weekEnd=new Date(now.getTime()+7*86400000).toISOString().split('T')[0];
   const curYr=now.getFullYear();
-  const pending=(D.tasks||[]).filter(t=>!t.done&&t.date&&new Date(t.date).getFullYear()===curYr);
-  const overdue=pending.filter(t=>t.date<today);
+  const pending=(D.tasks||[]).filter(t=>!t.done&&t.date);
+  const overdue=pending.filter(t=>t.date<today).sort(function(a,b){ return a.date<b.date?-1:1; });
   const dueToday=pending.filter(t=>t.date===today);
   const dueWeek=pending.filter(t=>t.date>today&&t.date<=weekEnd);
 
   if(overdue.length){
-    const titles=overdue.slice(0,3).map(t=>'• '+t.title).join('<br>');
-    const more=overdue.length>3?'<br><span style="color:#991b1b">+ '+(overdue.length-3)+' more</span>':'';
-    add('red','⚠️','<strong>'+overdue.length+' overdue task'+(overdue.length>1?'s':'')+' · مهام متأخرة</strong><br><span style="font-size:12px;color:#7f1d1d">'+titles+more+'</span>','');
+    const titles=overdue.map(function(t){
+      var d = new Date(t.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+      return '• '+d+' — '+t.title;
+    }).join('<br>');
+    add('red','⚠️','<strong>'+overdue.length+' overdue task'+(overdue.length>1?'s':'')+' · مهام متأخرة</strong><br><span style="font-size:12px;color:#7f1d1d">'+titles+'</span>','');
   }
   if(dueToday.length){
     const titles=dueToday.slice(0,2).map(t=>'• '+t.title).join('<br>');
@@ -3572,12 +3571,16 @@ function renderTasks(){
       var yBorder = YEAR_BORDER[yi % YEAR_BORDER.length];
       yi++;
       var isCurYr = (getSeasonYear(today.toISOString().slice(0,10)) === parseInt(yr));
+      var isFutureYr = parseInt(yr) > getSeasonYear(today.toISOString().slice(0,10));
+      var headBg = isCurYr ? '#fff7ed' : (isFutureYr ? '#eff6ff' : '#f0fdf4');
+      var headBd = isCurYr ? '#fdba74' : (isFutureYr ? '#93c5fd' : '#bbf7d0');
+      var headTx = isCurYr ? '#9a3412' : (isFutureYr ? '#1e3a8a' : '#14532d');
       var yStored = localStorage.getItem('ty_'+yr);
       var yOpen = yStored !== null ? yStored==='1' : false;
-      html += '<div style="margin-bottom:12px;border-radius:10px;overflow:hidden;border:2px solid '+yBorder+';">';
-      html += '<div onclick="toggleYearGroup(\''+yr+'\')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:'+yBorder+';opacity:'+(isCurYr?1:0.65)+';cursor:pointer;user-select:none;">';
-      html += '<span style="font-weight:800;font-size:16px;color:#fff;">'+(isCurYr?'📅 ':'')+yr+'</span>';
-      html += '<span id="ty-arrow-'+yr+'" style="color:#fff;font-size:12px;">'+(yOpen?'&#9660;':'&#9654;')+'</span>';
+      html += '<div style="margin-bottom:12px;border-radius:10px;overflow:hidden;border:1px solid '+headBd+';">';
+      html += '<div onclick="toggleYearGroup(\''+yr+'\')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:'+headBg+';cursor:pointer;user-select:none;">';
+      html += '<span style="font-weight:800;font-size:16px;color:'+headTx+';">'+(isCurYr?'<span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-right:6px;">Current</span>':'')+'Season '+yr+'</span>';
+      html += '<span id="ty-arrow-'+yr+'" style="color:'+headTx+';font-size:12px;">'+(yOpen?'&#9660;':'&#9654;')+'</span>';
       html += '</div>';
       html += '<div id="ty-body-'+yr+'" style="display:'+(yOpen?'block':'none')+';background:'+yColor+';padding:8px;">';
       Object.keys(yearWeeks[yr]).sort().forEach(function(wk){
@@ -3626,28 +3629,32 @@ function renderTasks(){
     var yrAccent = yBorder;
     yi2++;
     var isCurYr = (getSeasonYear(today.toISOString().slice(0,10)) === parseInt(yr));
-    var isFutureYr = parseInt(yr) > parseInt(curYear);
+    var isFutureYr = parseInt(yr) > getSeasonYear(today.toISOString().slice(0,10));
+    var headBg = isCurYr ? '#fff7ed' : (isFutureYr ? '#eff6ff' : '#f0fdf4');
+    var headBd = isCurYr ? '#fdba74' : (isFutureYr ? '#93c5fd' : '#bbf7d0');
+    var headTx = isCurYr ? '#9a3412' : (isFutureYr ? '#1e3a8a' : '#14532d');
+    var headSub = isCurYr ? '#c2410c' : (isFutureYr ? '#1d4ed8' : '#16a34a');
     var yStored = localStorage.getItem('ty_'+yr);
     var yOpen = yStored !== null ? yStored==='1' : true;
     var yPending = 0;
     Object.values(yearMonths[yr]).forEach(function(g){ yPending += g.tasks.filter(function(t){return !t.done;}).length; });
     var isEditMode = isFutureYr && yearInEditMode === yr;
 
-    html += '<div style="margin-bottom:14px;border-radius:12px;overflow:hidden;border:2px solid '+yBorder+';opacity:'+(isCurYr?1:0.55)+';">';
-    html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:'+yBorder+';user-select:none;">';
+    html += '<div style="margin-bottom:14px;border-radius:12px;overflow:hidden;border:1px solid '+headBd+';">';
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:'+headBg+';user-select:none;">';
     html += '<div onclick="toggleYearGroup(\''+yr+'\')" style="cursor:pointer;flex:1;">'
-  + '<div style="font-weight:800;font-size:16px;color:#fff;letter-spacing:.3px;">'
-  + (isCurYr ? '<span class="live-badge">Current</span>' : '')
+  + '<div style="font-weight:800;font-size:16px;color:'+headTx+';letter-spacing:.3px;">'
+  + (isCurYr ? '<span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-right:6px;">Current</span>' : '')
   + 'Season '+yr+'</div>'
-  + '<div style="font-size:11px;color:rgba(255,255,255,.85);margin-top:1px;">Nov '+(parseInt(yr)-1)+' – Oct '+yr+'</div>'
+  + '<div style="font-size:11px;color:'+headSub+';margin-top:1px;">Nov '+(parseInt(yr)-1)+' – Oct '+yr+'</div>'
   + '</div>';
     html += '<div style="display:flex;align-items:center;gap:8px;">';
-    if(yPending) html += '<span style="background:rgba(255,255,255,.25);color:#fff;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;">'+yPending+' pending</span>';
+    if(yPending) html += '<span style="background:#fff;color:'+headTx+';border:1px solid '+headBd+';padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600;">'+yPending+' pending</span>';
     if(isFutureYr) {
-      html += '<button onclick="event.stopPropagation();toggleYearEditMode(\''+yr+'\')" style="background:'+(isEditMode?'rgba(255,255,255,.9)':'rgba(255,255,255,.25)')+';color:'+(isEditMode?yBorder:'#fff')+';border:none;border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;">'
+      html += '<button onclick="event.stopPropagation();toggleYearEditMode(\''+yr+'\')" style="background:'+(isEditMode?headBd:'#fff')+';color:'+(isEditMode?'#fff':headTx)+';border:1px solid '+headBd+';border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;">'
         +(isEditMode?'✅ Done · انتهى':'✏️ Reorder · إعادة ترتيب')+'</button>';
     }
-    html += '<span onclick="toggleYearGroup(\''+yr+'\')" id="ty-arrow-'+yr+'" style="color:#fff;font-size:13px;cursor:pointer;">'+(yOpen?'&#9660;':'&#9654;')+'</span>';
+    html += '<span onclick="toggleYearGroup(\''+yr+'\')" id="ty-arrow-'+yr+'" style="color:'+headTx+';font-size:13px;cursor:pointer;">'+(yOpen?'&#9660;':'&#9654;')+'</span>';
     html += '</div></div>';
 
     html += '<div id="ty-body-'+yr+'" style="display:'+(yOpen?'block':'none')+';background:'+yColor+';padding:10px;">';
@@ -4826,79 +4833,79 @@ function getSeasonYear(dateStr){
 }
 
 function renderIrrigLog(){
-  const body=document.getElementById('irrig-body');
-  if(!body) return;
-  if(!D.irrigation.length){body.innerHTML='<tr><td colspan="6" class="empty">No sessions logged yet</td></tr>';return;}
-  var sorted=[...D.irrigation].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  var box = document.getElementById('irrig-seasons');
+  if(!box) return;
+  var all = D.irrigation || [];
+  if(!all.length){ box.innerHTML = '<div class="empty">No sessions logged yet</div>'; return; }
+  var curSy = getSeasonYear(new Date().toISOString().slice(0,10));
   var seasons = {};
-  sorted.forEach(function(r){
+  all.forEach(function(r){
     var sy = getSeasonYear(r.date);
-    if(!sy) return;
+    if(!sy) sy = 0;
     if(!seasons[sy]) seasons[sy] = [];
     seasons[sy].push(r);
   });
-  var monthLabels=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  var html='';
+  var rainLabel = {none:'', light:'🌦️ Light', normal:'🌧️ Normal', heavy:'⛈️ Heavy', 'hail-light':'🧊 Light hail', 'hail-heavy':'🧊 Heavy hail'};
   var html = '';
-  Object.keys(seasons).sort(function(a,b){return b-a;}).forEach(function(sy){
+  Object.keys(seasons).sort(function(a,b){ return Number(a) - Number(b); }).forEach(function(sy){
     var rows = seasons[sy];
-    var sKey = 'hv_s_'+sy;
-    var sOpen = localStorage.getItem(sKey) === '1' || (localStorage.getItem(sKey)===null && parseInt(sy)===curSy);
-    var isCur = parseInt(sy) === curSy;
-    var range = 'Nov '+(parseInt(sy)-1)+' – Oct '+sy;
-    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
+    var sKey = 'irr_s_' + sy;
+    var sOpen = localStorage.getItem(sKey) === '1';
+    var isCur = parseInt(sy,10) === curSy;
+    var range = sy && sy !== '0' ? ('Nov ' + (parseInt(sy,10)-1) + ' – Oct ' + sy) : 'No date';
+    var badge = isCur ? ' <span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;">Current</span>' : '';
     var bg = isCur ? '#fff7ed' : '#f0fdf4';
     var border = isCur ? '#fdba74' : '#bbf7d0';
-    var sumKg = rows.reduce((s,h)=>s+parseFloat(h.kg||0),0);
-    var sumS = rows.filter(h=>h.category==='summer').reduce((s,h)=>s+parseFloat(h.kg||0),0);
-    var sumA = rows.filter(h=>h.category==='autumn').reduce((s,h)=>s+parseFloat(h.kg||0),0);
-
     html += '<div style="border:1px solid '+border+';border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">';
-    html += '<div onclick="toggleHvSeason(\''+sKey+'\')" style="background:'+bg+';padding:14px;cursor:pointer;font-weight:700;font-size:15px;">';
+    html += '<div onclick="toggleIrrSeason(\''+sKey+'\')" style="background:'+bg+';padding:14px;cursor:pointer;font-weight:700;font-size:15px;">';
     html += '<span style="margin-right:8px;">'+(sOpen?'▼':'▶')+'</span> Season '+sy+badge;
-    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">'+range+' · '+sumKg.toLocaleString()+' kg · '+rows.length+' entries</div>';
+    html += '<div style="font-size:12px;font-weight:500;color:#16a34a;margin-top:4px;margin-left:22px;">'+range+' · '+rows.length+' sessions</div>';
     html += '</div>';
     if(sOpen){
-      // Inject profitability card for this season
-      html += '<div id="profit-slot-'+sy+'" style="padding:10px;"></div>';
-      var priceS = parseFloat((document.getElementById('pr-price-summer')||{}).value) || 220;
-      var priceA = parseFloat((document.getElementById('pr-price-autumn')||{}).value) || 310;
-      var costVal = function(c){ return parseFloat(c.total||0) || parseFloat(c.qty||1)*parseFloat(c.price||0); };
-      var sCosts = (D.costs||[]).filter(function(c){ return isInSeason(c.date, sy); }).reduce(function(s,c){ return s + costVal(c); }, 0);
-      var sPL = (sumS * priceS) + (sumA * priceA) - sCosts;
-      html += '<div style="padding:12px 14px;background:#fafafa;display:flex;gap:10px;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;">';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sumKg.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">Total</div></div>';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sumS.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🌞 Summer</div></div>';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sumA.toLocaleString()+' kg</div><div style="font-size:11px;color:#6b7280;">🍂 Autumn</div></div>';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;">'+sCosts.toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">Costs</div></div>';
-      html += '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;"><div style="font-size:16px;font-weight:700;color:'+(sPL>=0?'#16a34a':'#ef4444')+';">'+(sPL>=0?'+':'')+Math.round(sPL).toLocaleString()+' DZD</div><div style="font-size:11px;color:#6b7280;">P&L</div></div>';
-      html += '</div>';
-      html += '<div style="overflow-x:auto;">';
-      html += '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
-      html += '<thead><tr style="background:#f8fafc;text-align:left;">';
-      html += '<th style="padding:8px 10px;">Date</th><th style="padding:8px 10px;">Category</th><th style="padding:8px 10px;">Species</th>';
-      html += '<th style="padding:8px 10px;">Block</th><th style="padding:8px 10px;">Variety</th><th style="padding:8px 10px;">Total kg</th>';
-      html += '<th style="padding:8px 10px;">Grade A</th><th style="padding:8px 10px;">Grade B</th><th style="padding:8px 10px;">Rejected</th><th></th>';
-      html += '</tr></thead><tbody>';
-      rows.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(function(h){
-        html += '<tr style="border-bottom:1px solid #f3f4f6;">';
-        html += '<td style="padding:8px 10px;">'+(h.date||'—')+'</td>';
-        html += '<td style="padding:8px 10px;">'+catBadge(h.category)+'</td>';
-        html += '<td style="padding:8px 10px;">'+(h.species||'—')+'</td>';
-        html += '<td style="padding:8px 10px;">'+(h.block||'—')+'</td>';
-        html += '<td style="padding:8px 10px;">'+(h.variety||'—')+'</td>';
-        html += '<td style="padding:8px 10px;"><strong>'+parseFloat(h.kg||0).toLocaleString()+'</strong></td>';
-        html += '<td style="padding:8px 10px;color:#16a34a;">'+parseFloat(h.gradeA||0).toLocaleString()+'</td>';
-        html += '<td style="padding:8px 10px;color:#d97706;">'+parseFloat(h.gradeB||0).toLocaleString()+'</td>';
-        html += '<td style="padding:8px 10px;color:#ef4444;">'+parseFloat(h.rejected||0).toLocaleString()+'</td>';
-        html += '<td style="padding:8px 10px;"><button class="btn btn-sm" onclick="editHarvest('+h.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteHarvest('+h.id+')">×</button></td>';
-        html += '</tr>';
+      var byMonth = {};
+      rows.forEach(function(r){
+        var mk = (r.date||'').slice(0,7) || 'unknown';
+        if(!byMonth[mk]) byMonth[mk] = [];
+        byMonth[mk].push(r);
       });
-      html += '</tbody></table></div>';
+      var order = [];
+      var prevY = parseInt(sy,10) - 1;
+      if(prevY){ order.push(prevY+'-11'); order.push(prevY+'-12'); }
+      for(var mi=1; mi<=10; mi++) order.push(sy+'-'+String(mi).padStart(2,'0'));
+      var keys = order.filter(function(mk){ return byMonth[mk]; });
+      Object.keys(byMonth).forEach(function(mk){ if(keys.indexOf(mk)<0) keys.push(mk); });
+      keys.forEach(function(mk){
+        var mRows = byMonth[mk].slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); });
+        var mKey = 'irr_m_' + sy + '_' + mk;
+        var mOpen = localStorage.getItem(mKey) === '1';
+        var mLabel = mk === 'unknown' ? 'No date' : new Date(mk+'-15').toLocaleDateString('en-GB',{month:'long', year:'numeric'});
+        html += '<div style="border-top:1px solid #e5e7eb;">';
+        html += '<div onclick="toggleIrrMonth(\''+mKey+'\')" style="padding:10px 14px;cursor:pointer;font-weight:700;font-size:14px;background:#fafafa;">';
+        html += '<span style="margin-right:8px;">'+(mOpen?'▼':'▶')+'</span>'+mLabel;
+        html += '<span style="font-weight:500;color:#16a34a;font-size:12px;margin-left:8px;">'+mRows.length+'</span></div>';
+        if(mOpen){
+          html += '<table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr style="background:#f8fafc;text-align:left;">';
+          html += '<th style="padding:8px;">Date</th><th style="padding:8px;">Block</th><th style="padding:8px;">Method</th><th style="padding:8px;">Duration</th><th style="padding:8px;">Notes</th><th></th></tr></thead><tbody>';
+          mRows.forEach(function(r){
+            var dateStr = r.date ? new Date(r.date).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'}) : '—';
+            var rain = rainLabel[r.rain] || '';
+            html += '<tr style="border-bottom:1px solid #f3f4f6;">';
+            html += '<td style="padding:8px;">'+dateStr+'</td>';
+            html += '<td style="padding:8px;">'+(r.block||'—')+'</td>';
+            html += '<td style="padding:8px;">'+(r.method||'—')+'</td>';
+            html += '<td style="padding:8px;">'+(r.duration?r.duration+' min':'—')+'</td>';
+            html += '<td style="padding:8px;">'+(r.notes||'')+(rain?' <span style="color:#6b7280;">'+rain+'</span>':'')+'</td>';
+            html += '<td style="padding:8px;white-space:nowrap;"><button class="btn btn-sm" onclick="editIrrig('+r.id+')">✏️</button> <button class="btn btn-sm" style="color:#ef4444" onclick="deleteIrrig('+r.id+')">×</button></td>';
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+        }
+        html += '</div>';
+      });
     }
     html += '</div>';
   });
-  body.innerHTML = html;
+  box.innerHTML = html;
 }
 
 function toggleIrrMonth(key){
@@ -9195,31 +9202,59 @@ function renderLibrary(){
     return;
   }
   var typeIcons = {article:'📄', video:'🎬', social:'📱', document:'📎'};
+  var groups = {};
+  items.forEach(function(r, idx){
+    var ts = r.ts || (typeof r.id === 'number' && r.id > 100000000000 ? new Date(r.id).toISOString() : '');
+    var mk = ts ? ts.slice(0,7) : 'unknown';
+    if(!groups[mk]) groups[mk] = [];
+    groups[mk].push({r:r, idx:idx});
+  });
+  var keys = Object.keys(groups).filter(function(k){ return k !== 'unknown'; }).sort().reverse();
+  if(groups.unknown) keys.push('unknown');
   var html = '';
-  items.slice().reverse().forEach(function(r){
-    html += '<div class="card" style="margin-bottom:10px;padding:12px 14px;'+(r.viewed?'opacity:.65;':'')+'">';
-    html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">';
-    html += '<div style="flex:1;min-width:0;">';
-    html += '<div style="font-size:14px;font-weight:600;">'+typeIcons[r.type]+' <a href="'+r.url+'" target="_blank" style="color:var(--green);text-decoration:none;">'+r.title+'</a></div>';
-    if(r.cat) html += '<div style="font-size:11px;color:var(--text3);margin-top:2px;">'+r.cat+'</div>';
-    if(r.note) html += '<div style="font-size:12px;color:var(--text2);margin-top:4px;">'+r.note+'</div>';
-    var embed = getVideoEmbed(r.url);
-    if(embed) html += '<div style="margin-top:8px;">'+embed+'</div>';
+  keys.forEach(function(mk, mi){
+    var rows = groups[mk];
+    var label = mk === 'unknown' ? 'No date' : new Date(mk+'-15').toLocaleDateString('en-GB',{month:'long', year:'numeric'});
+    var mKey = 'lib_m_' + mk;
+    if(localStorage.getItem(mKey) === null) localStorage.setItem(mKey, mi === 0 ? '1' : '0');
+    var open = localStorage.getItem(mKey) === '1';
+    html += '<div style="border:1px solid #e5e7eb;border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff;">';
+    html += '<div onclick="toggleLibMonth(\''+mKey+'\')" style="padding:12px 14px;cursor:pointer;background:#f8fafc;font-weight:700;">';
+    html += '<span style="margin-right:8px;">'+(open?'▼':'▶')+'</span>'+label;
+    html += '<span style="font-weight:500;color:#16a34a;font-size:12px;margin-left:8px;">'+rows.length+'</span></div>';
+    if(open){
+      rows.forEach(function(item){
+        var r = item.r;
+        html += '<div style="padding:12px 14px;border-top:1px solid #f3f4f6;'+(r.viewed?'opacity:.65;':'')+'">';
+        html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">';
+        html += '<div style="flex:1;min-width:0;">';
+        html += '<div style="font-size:14px;font-weight:600;">'+typeIcons[r.type]+' <a href="'+r.url+'" target="_blank" style="color:var(--green);text-decoration:none;">'+r.title+'</a></div>';
+        if(r.cat) html += '<div style="font-size:11px;color:var(--text3);margin-top:2px;">'+r.cat+'</div>';
+        if(r.note) html += '<div style="font-size:12px;color:var(--text2);margin-top:4px;">'+r.note+'</div>';
+        var embed = getVideoEmbed(r.url);
+        if(embed) html += '<div style="margin-top:8px;">'+embed+'</div>';
+        html += '</div>';
+        var viewed = r.viewed ? 'checked' : '';
+        html += '<div style="display:flex;gap:4px;flex-shrink:0;align-items:center;">';
+        html += '<button onclick="moveResource('+r.id+',-1)" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Move up">↑</button>';
+        html += '<button onclick="moveResource('+r.id+',1)" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Move down">↓</button>';
+        html += '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text3);cursor:pointer;" title="Mark as viewed">';
+        html += '<input type="checkbox" '+viewed+' onchange="toggleResourceViewed('+r.id+',this.checked)" style="width:14px;height:14px;">';
+        html += '<span>'+(r.viewed?'Viewed':'View')+'</span></label>';
+        html += '<button onclick="editResource('+r.id+')" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Edit">✏️</button>';
+        html += '<button onclick="deleteResource('+r.id+')" style="border:none;background:none;color:#ccc;cursor:pointer;font-size:16px;" title="Delete">×</button>';
+        html += '</div></div></div>';
+      });
+    }
     html += '</div>';
-    var viewed = r.viewed ? 'checked' : '';
-    var viewedStyle = r.viewed ? 'opacity:.6;' : '';
-    html += '<div style="display:flex;gap:4px;flex-shrink:0;align-items:center;">';
-    html += '<button onclick="moveResource('+r.id+',-1)" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Move up">↑</button>';
-    html += '<button onclick="moveResource('+r.id+',1)" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Move down">↓</button>';
-    html += '<label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text3);cursor:pointer;" title="Mark as viewed">';
-    html += '<input type="checkbox" '+viewed+' onchange="toggleResourceViewed('+r.id+',this.checked)" style="width:14px;height:14px;">';
-    html += '<span>'+(r.viewed?'Viewed':'View')+'</span></label>';
-    html += '<button onclick="editResource('+r.id+')" style="border:none;background:none;cursor:pointer;font-size:14px;" title="Edit">✏️</button>';
-    html += '<button onclick="deleteResource('+r.id+')" style="border:none;background:none;color:#ccc;cursor:pointer;font-size:16px;" title="Delete">×</button>';
-    html += '</div>';
-    html += '</div></div>';
   });
   el.innerHTML = html;
+}
+
+function toggleLibMonth(key){
+  var open = localStorage.getItem(key) === '1';
+  localStorage.setItem(key, open ? '0' : '1');
+  renderLibrary();
 }
 
 function uploadMonthAudio(monthKey){
@@ -9307,12 +9342,16 @@ function renderNotesPage(){
   var currentSeason = getSeasonYear(new Date().toISOString().slice(0,10));
   Object.keys(seasonGroups).sort().forEach(function(seasonYr){
     var isCur = parseInt(seasonYr) === currentSeason;
-    var yColor = isCur ? '#f97316' : '#6366f1';
-    html += '<div style="margin-bottom:16px;border-radius:12px;overflow:hidden;border:2px solid '+yColor+';opacity:'+(isCur?1:0.7)+';">';
+    var isFuture = parseInt(seasonYr) > currentSeason;
+    var yColor = isCur ? '#fff7ed' : (isFuture ? '#eff6ff' : '#f0fdf4');
+    var yBorder = isCur ? '#fdba74' : (isFuture ? '#93c5fd' : '#bbf7d0');
+    var yText = isCur ? '#9a3412' : (isFuture ? '#1e3a8a' : '#14532d');
+    var ySub = isCur ? '#c2410c' : (isFuture ? '#1d4ed8' : '#16a34a');
+    html += '<div style="margin-bottom:16px;border-radius:12px;overflow:hidden;border:1px solid '+yBorder+';">';
     html += '<div onclick="toggleNoteSeason(\''+seasonYr+'\')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:'+yColor+';cursor:pointer;user-select:none;">';
-    html += '<div><div style="font-weight:800;font-size:15px;color:#fff;">'+(isCur?'<span class="live-badge">Current</span> ':'')+'Season '+seasonYr+'</div>';
-    html += '<div style="font-size:11px;color:rgba(255,255,255,.85);">Nov '+(parseInt(seasonYr)-1)+' – Oct '+seasonYr+'</div></div>';
-    html += '<span id="ns-arrow-'+seasonYr+'" style="color:#fff;font-size:13px;">▶</span>';
+    html += '<div><div style="font-weight:800;font-size:15px;color:'+yText+';">'+(isCur?'<span style="background:#f59e0b;color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-right:6px;">Current</span>':'')+'Season '+seasonYr+'</div>';
+    html += '<div style="font-size:11px;color:'+ySub+';">Nov '+(parseInt(seasonYr)-1)+' – Oct '+seasonYr+'</div></div>';
+    html += '<span id="ns-arrow-'+seasonYr+'" style="color:'+yText+';font-size:13px;">▶</span>';
     html += '</div>';
     html += '<div id="ns-body-'+seasonYr+'" style="display:none;background:#fff;padding:10px;">';
 
