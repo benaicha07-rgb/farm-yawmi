@@ -583,7 +583,7 @@ function loadLeafletIfNeeded(cb){
       <div class="sidebar-logo-icon">🌿</div>
       <div>
         <div class="sidebar-logo-name">Farm Yawmi</div>
-        <div class="sidebar-logo-sub">مزرعة يومي · v7.38</div>
+        <div class="sidebar-logo-sub">مزرعة يومي · v7.39</div>
       </div>
     </div>
   </div>
@@ -1574,15 +1574,67 @@ function loadLeafletIfNeeded(cb){
 <!-- ═══ GROWTH STAGES ═══ -->
 <div id="page-growth" class="page">
   <div class="card" style="margin-bottom:14px">
-    <div class="card-head"><h3>Apple growth stages · أطوار نمو التفاح</h3>
-      <span class="badge b-green" id="growth-cur-stage">Fruit development · تطور الثمار</span>
+    <div class="card-head"><h3>This month · هذا الشهر</h3>
+      <span class="badge b-green" id="growth-cur-stage">Dormancy · السكون</span>
     </div>
+    <div id="growth-now" style="font-size:14px;line-height:1.6;"></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head"><h3>Sample trees · أشجار المتابعة</h3></div>
+    <div style="font-size:13px;color:var(--text3);margin-bottom:10px;">Follow a few trees, not all 494. Once a season, save a photo and a size. Next year you can compare.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">
+      <div class="fg" style="flex:1;min-width:110px">
+        <label>Block · القطعة</label>
+        <select id="growth-block" style="width:100%" onchange="fillGrowthTrees()">
+          <option value="">Choose</option>
+          <option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option>
+        </select>
+      </div>
+      <div class="fg" style="flex:2;min-width:180px">
+        <label>Tree · الشجرة</label>
+        <select id="growth-tree" style="width:100%"><option value="">Choose a block first</option></select>
+      </div>
+      <div class="fg" style="flex:1;min-width:130px">
+        <label>Date · التاريخ</label>
+        <input type="date" id="growth-date" style="width:100%">
+      </div>
+      <div class="fg" style="flex:1;min-width:100px">
+        <label>Height cm · الطول</label>
+        <input type="number" id="growth-height" min="0" step="1" placeholder="cm" style="width:100%">
+      </div>
+      <div class="fg" style="flex:1;min-width:100px">
+        <label>Trunk cm · الجذع</label>
+        <input type="number" id="growth-trunk" min="0" step="0.1" placeholder="cm" style="width:100%">
+      </div>
+      <div class="fg" style="flex:2;min-width:160px">
+        <label>Note · ملاحظة</label>
+        <input type="text" id="growth-note" placeholder="Healthy, weak..." style="width:100%">
+      </div>
+      <div class="fg" style="flex:1;min-width:140px">
+        <label>Photo · صورة</label>
+        <input type="file" id="growth-photo" accept="image/*" capture="environment" style="display:none" onchange="setGrowthPhoto(this)">
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('growth-photo').click()">📷 Take / upload</button>
+        <div id="growth-photo-prev" style="margin-top:6px;"></div>
+      </div>
+      <div class="fg" style="flex:0">
+        <button type="button" class="btn btn-green" onclick="saveGrowthLog()">💾 Save · حفظ</button>
+      </div>
+    </div>
+    <div id="growth-log-list" style="margin-top:14px;"></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head" onclick="toggleEl('apple-stages-wrap')" style="cursor:pointer;">
+      <h3>Apple growth stages · أطوار نمو التفاح</h3>
+      <span style="font-size:12px;color:var(--text3);">▶</span>
+    </div>
+    <div id="apple-stages-wrap" style="display:none;">
     <div style="font-size:14px;color:var(--text3);margin-bottom:12px">Based on Khenchela conditions (1,194m) · بناءً على ظروف خنشلة</div>
     <div class="tbl-wrap">
       <table class="tbl">
         <thead><tr><th>Stage · الطور</th><th>Months · الأشهر</th><th>Description · الوصف</th><th>Key actions · الأعمال الرئيسية</th><th>Watch for · انتبه لـ</th></tr></thead>
         <tbody id="apple-stages-body"><tr style=""><td><strong>Dormancy · السكون</strong> </td><td style="font-size:14px;color:var(--text3)">Dec – Feb</td><td style="font-size:14px">Tree fully rested, no growth. Buds tight.</td><td style="font-size:14px;color:var(--green)">Prune, apply dormant oil spray, soil test, prepare tools</td><td style="font-size:14px;color:var(--amber)">Diseases entering wounds, rodent bark damage</td></tr><tr style=""><td><strong>Bud swell · انتفاخ البراعم</strong> </td><td style="font-size:14px;color:var(--text3)">Feb – Mar</td><td style="font-size:14px">Buds begin to swell and turn green. Vulnerable to frost.</td><td style="font-size:14px;color:var(--green)">Apply nitrogen fertiliser, first fungicide spray, frost watch</td><td style="font-size:14px;color:var(--amber)">⚠️ Late frost at 1,194m — protect with covers if &lt;0°C</td></tr><tr style=""><td><strong>Pink / Bloom · التزهير</strong> </td><td style="font-size:14px;color:var(--text3)">Mar – Apr</td><td style="font-size:14px">Flowers open. Critical pollination window.</td><td style="font-size:14px;color:var(--green)">Support bees, scab prevention spray, no insecticides during bloom</td><td style="font-size:14px;color:var(--amber)">Frost damage to open flowers (most critical), fire blight</td></tr><tr style=""><td><strong>Petal fall · سقوط البتلات</strong> </td><td style="font-size:14px;color:var(--text3)">Apr</td><td style="font-size:14px">Flowers drop, small fruitlets visible.</td><td style="font-size:14px;color:var(--green)">First insecticide (codling moth), copper spray, thin Block C flowers</td><td style="font-size:14px;color:var(--amber)">Fruitlet drop, aphids starting</td></tr><tr style=""><td><strong>Fruit set · عقد الثمار</strong> </td><td style="font-size:14px;color:var(--text3)">Apr – May</td><td style="font-size:14px">Small apple fruitlets developing fast.</td><td style="font-size:14px;color:var(--green)">Fruit thinning Block B+F (6–8 per cluster → 1–2), drip irrigation, K+P start</td><td style="font-size:14px;color:var(--amber)">Aphids, mites, June drop</td></tr><tr style=""><td><strong>Cell division · انقسام الخلايا</strong> </td><td style="font-size:14px;color:var(--text3)">May – Jun</td><td style="font-size:14px">Cells multiplying — determines final fruit size.</td><td style="font-size:14px;color:var(--green)">K+P fertiliser, irrigate every 5–7 days, spider mite monitoring</td><td style="font-size:14px;color:var(--amber)">🕷️ Spider mites in heat, lack of water = small fruit</td></tr><tr style="background:var(--green-light);"><td><strong>▶ Fruit development · تطور الثمار</strong><br><span class="badge b-green" style="font-size:10px">Current · الحالي</span> </td><td style="font-size:14px;color:var(--text3)">Jun – Aug</td><td style="font-size:14px">Fruit sizing rapidly. Peak water demand.</td><td style="font-size:14px;color:var(--green)">Peak irrigation every 3–5 days, codling moth traps, stop N fertiliser</td><td style="font-size:14px;color:var(--amber)">Codling moth, sunburn on fruit, water stress</td></tr><tr style=""><td><strong>Colour / Maturity · النضج</strong> </td><td style="font-size:14px;color:var(--text3)">Aug – Sep</td><td style="font-size:14px">Fruit changes colour and sweetens. Approach harvest.</td><td style="font-size:14px;color:var(--green)">Reduce watering, starch-iodine test, pressure test, harvest trial</td><td style="font-size:14px;color:var(--amber)">Over-ripening, pre-harvest drop, wasps</td></tr><tr style=""><td><strong>Harvest · الحصاد</strong> </td><td style="font-size:14px;color:var(--text3)">🌞 Aug–Sep / 🍂 Sep–Oct</td><td style="font-size:14px">🌞 Blocks B, D, E (summer varieties) ready first. 🍂 Block F (autumn variety) follows.</td><td style="font-size:14px;color:var(--green)">Starch-iodine test before picking, harvest early morning, grade A/B/rejected, record yield per block</td><td style="font-size:14px;color:var(--amber)">Bruising during picking, post-harvest rots, over-ripening</td></tr><tr style=""><td><strong>Post-harvest · ما بعد الحصاد</strong> </td><td style="font-size:14px;color:var(--text3)">Oct – Nov</td><td style="font-size:14px">Tree recovers and stores energy for next year.</td><td style="font-size:14px;color:var(--green)">Post-harvest fertiliser, copper spray, remove fallen fruit, mulch Block C</td><td style="font-size:14px;color:var(--amber)">Canker, collar rot, late season pests</td></tr></tbody>
       </table>
+    </div>
     </div>
   </div>
   <div class="card" style="margin-bottom:14px">
@@ -7864,37 +7916,187 @@ function previewReceiptImg(input) {
 
 // === GROWTH STAGES TABLE ===
 var APPLE_STAGES = [
-  {stage:'Dormancy · السكون', months:'Dec – Feb', desc:'Tree fully rested, no growth. Buds tight.', actions:'Prune, apply dormant oil spray, soil test, prepare tools', watch:'Diseases entering wounds, rodent bark damage'},
-  {stage:'Bud swell · انتفاخ البراعم', months:'Feb – Mar', desc:'Buds begin to swell and turn green. Vulnerable to frost.', actions:'Apply nitrogen fertiliser, first fungicide spray, frost watch', watch:'⚠️ Late frost at 1,194m — protect with covers if <0°C'},
-  {stage:'Pink / Bloom · التزهير', months:'Mar – Apr', desc:'Flowers open. Critical pollination window.', actions:'Support bees, scab prevention spray, no insecticides during bloom', watch:'Frost damage to open flowers (most critical), fire blight'},
-  {stage:'Petal fall · سقوط البتلات', months:'Apr', desc:'Flowers drop, small fruitlets visible.', actions:'First insecticide (codling moth), copper spray, thin Block C flowers', watch:'Fruitlet drop, aphids starting'},
-  {stage:'Fruit set · عقد الثمار', months:'Apr – May', desc:'Small apple fruitlets developing fast.', actions:'Fruit thinning Block B+F (6–8 per cluster → 1–2), drip irrigation, K+P start', watch:'Aphids, mites, June drop'},
-  {stage:'Cell division · انقسام الخلايا', months:'May – Jun', desc:'Cells multiplying — determines final fruit size.', actions:'K+P fertiliser, irrigate every 5–7 days, spider mite monitoring', watch:'🕷️ Spider mites in heat, lack of water = small fruit'},
-  {stage:'Fruit development · تطور الثمار', months:'Jun – Aug', desc:'Fruit sizing rapidly. Peak water demand.', actions:'Peak irrigation every 3–5 days, codling moth traps, stop N fertiliser', watch:'Codling moth, sunburn on fruit, water stress'},
-  {stage:'Colour / Maturity · النضج', months:'Aug – Sep', desc:'Fruit changes colour and sweetens. Approach harvest.', actions:'Reduce watering, starch-iodine test, pressure test, harvest trial', watch:'Over-ripening, pre-harvest drop, wasps'},
-  {stage:'Harvest', months:'Sep – Oct', desc:'Block B+F (4yr+7yr) ready. Block E (3yr): 2–3 fruits max.', actions:'Pick early morning, grade A/B/rejected, record yield per block', watch:'Bruising during picking, post-harvest rots'},
-  {stage:'Post-harvest · ما بعد الحصاد', months:'Oct – Nov', desc:'Tree recovers and stores energy for next year.', actions:'Post-harvest fertiliser, copper spray, remove fallen fruit, mulch Block C', watch:'Canker, collar rot, late season pests'},
+  {stage:'Dormancy · السكون', months:'Dec – Jan', desc:'Tree fully rested, no growth. Buds tight.', actions:'Prune, apply dormant oil spray, soil test, prepare tools', watch:'Diseases entering wounds, rodent bark damage', jobs:['Prune', 'Dormant oil spray', 'Soil test and prepare tools']},
+  {stage:'Bud swell · انتفاخ البراعم', months:'Feb – Mar', desc:'Buds begin to swell and turn green. Vulnerable to frost.', actions:'Apply nitrogen fertiliser, first fungicide spray, frost watch', watch:'Late frost at 1,194m — protect with covers if below 0°C', jobs:['Nitrogen fertiliser', 'First fungicide spray', 'Watch for frost']},
+  {stage:'Pink / Bloom · التزهير', months:'Mar – Apr', desc:'Flowers open. Critical pollination window.', actions:'Support bees, scab prevention spray, no insecticides during bloom', watch:'Frost damage to open flowers, fire blight', jobs:['Support bees', 'Scab spray', 'No insecticide during bloom']},
+  {stage:'Petal fall · سقوط البتلات', months:'Apr', desc:'Flowers drop, small fruitlets visible.', actions:'First insecticide (codling moth), copper spray, thin flowers where needed', watch:'Fruitlet drop, aphids starting', jobs:['Codling moth spray', 'Copper spray', 'Watch aphids']},
+  {stage:'Fruit set · عقد الثمار', months:'Apr – May', desc:'Small apple fruitlets developing fast.', actions:'Fruit thinning, drip irrigation, K+P start', watch:'Aphids, mites, June drop', jobs:['Thin fruit', 'Start irrigation', 'Start K+P']},
+  {stage:'Cell division · انقسام الخلايا', months:'May – Jun', desc:'Cells multiplying — determines final fruit size.', actions:'K+P fertiliser, irrigate every 5–7 days, spider mite monitoring', watch:'Spider mites in heat, lack of water = small fruit', jobs:['K+P fertiliser', 'Irrigate every 5–7 days', 'Check spider mites']},
+  {stage:'Fruit development · تطور الثمار', months:'Jun – Aug', desc:'Fruit sizing rapidly. Peak water demand.', actions:'Peak irrigation every 3–5 days, codling moth traps, stop N fertiliser', watch:'Codling moth, sunburn on fruit, water stress', jobs:['Irrigate every 3–5 days', 'Codling moth traps', 'Stop nitrogen']},
+  {stage:'Colour / Maturity · النضج', months:'Aug', desc:'Fruit changes colour and sweetens.', actions:'Reduce watering, starch-iodine test, pressure test', watch:'Over-ripening, pre-harvest drop, wasps', jobs:['Starch-iodine test', 'Ease off water', 'Watch wasps']},
+  {stage:'Summer harvest · حصاد الصيف', months:'Aug – Sep', desc:'Summer apples in blocks B, D and E.', actions:'Pick blocks B, D, E early morning. Grade and record yield.', watch:'Bruising, over-ripening', jobs:['Test before picking', 'Pick blocks B, D, E', 'Grade and record yield']},
+  {stage:'Autumn harvest · حصاد الخريف', months:'Sep – Oct', desc:'Autumn apples in block F.', actions:'Pick block F early morning. Grade and record yield.', watch:'Bruising, late rots', jobs:['Test block F', 'Pick block F', 'Grade and record yield']},
+  {stage:'Post-harvest · ما بعد الحصاد', months:'Oct – Nov', desc:'Tree recovers and stores energy for next year.', actions:'Post-harvest fertiliser, copper spray, remove fallen fruit', watch:'Canker, collar rot, late season pests', jobs:['Post-harvest fertiliser', 'Copper spray', 'Remove fallen fruit']}
 ];
-
+var GROWTH_MONTH = [0, 1, 2, 3, 4, 5, 6, 8, 8, 9, 10, 0];
+function currentGrowthIndex(){
+  return GROWTH_MONTH[new Date().getMonth()];
+}
 function buildGrowthTable() {
   var body = document.getElementById('apple-stages-body');
-  if (!body) return;
-  var m = new Date().getMonth();
-  var monthRanges = [[11,1],[1,2],[2,3],[3,3],[3,4],[4,5],[5,7],[7,8],[8,9],[9,10]];
-  body.innerHTML = APPLE_STAGES.map(function(s, i) {
-    var isCur = (m >= (monthRanges[i]?.[0]||0) && m <= (monthRanges[i]?.[1]||11));
-    var bg = isCur ? 'background:var(--green-light);' : '';
-    return '<tr style="'+bg+'"><td><strong>'+(isCur?'▶ ':'')+s.stage+'</strong>'+(isCur?'<br><span class="badge b-green" style="font-size:10px">Current · الحالي</span>':'')+' </td>'
-      +'<td style="font-size:14px;color:var(--text3)">'+s.months+'</td>'
-      +'<td style="font-size:14px">'+s.desc+'</td>'
-      +'<td style="font-size:14px;color:var(--green)">'+s.actions+'</td>'
-      +'<td style="font-size:14px;color:var(--amber)">'+s.watch+'</td></tr>';
-  }).join('');
-  var curStage = document.getElementById('growth-cur-stage');
-  if (curStage) {
-    var idx = monthRanges.findIndex(function(r){ return m>=r[0]&&m<=r[1]; });
-    if (idx>=0) curStage.textContent = APPLE_STAGES[idx].stage;
+  var idx = currentGrowthIndex();
+  var stage = APPLE_STAGES[idx];
+  if (body) {
+    body.innerHTML = APPLE_STAGES.map(function(s, i) {
+      var isCur = i === idx;
+      var bg = isCur ? 'background:var(--green-light);' : '';
+      return '<tr style="'+bg+'"><td><strong>'+(isCur?'▶ ':'')+s.stage+'</strong>'+(isCur?'<br><span class="badge b-green" style="font-size:10px">Current · الحالي</span>':'')+' </td>'
+        +'<td style="font-size:14px;color:var(--text3)">'+s.months+'</td>'
+        +'<td style="font-size:14px">'+s.desc+'</td>'
+        +'<td style="font-size:14px;color:var(--green)">'+s.actions+'</td>'
+        +'<td style="font-size:14px;color:var(--amber)">'+s.watch+'</td></tr>';
+    }).join('');
   }
+  var curStage = document.getElementById('growth-cur-stage');
+  if (curStage && stage) curStage.textContent = stage.stage;
+  var now = document.getElementById('growth-now');
+  if (now && stage) {
+    var extra = '';
+    var m = new Date().getMonth();
+    if (m === 8) extra = '<div style="margin-top:8px;color:var(--text2);">Autumn apples in block F start this month too.</div>';
+    if (m === 7) extra = '<div style="margin-top:8px;color:var(--text2);">Summer apples: blocks B, D and E. Keep checking colour.</div>';
+    if (m === 9) extra = '<div style="margin-top:8px;color:var(--text2);">Summer blocks B, D and E move to post-harvest. Block F is the pick.</div>';
+    now.innerHTML = '<div style="font-size:18px;font-weight:800;color:var(--green);margin-bottom:4px;">'+stage.stage+'</div>'
+      + '<div style="color:var(--text3);margin-bottom:8px;">'+stage.months+' · '+stage.desc+'</div>'
+      + '<div style="font-weight:700;margin-bottom:4px;">Do this month</div>'
+      + stage.jobs.map(function(job){ return '<div style="padding:4px 0;">• '+job+'</div>'; }).join('')
+      + extra
+      + '<div style="margin-top:8px;font-size:13px;color:var(--amber);">Watch: '+stage.watch+'</div>';
+  }
+  var dateEl = document.getElementById('growth-date');
+  if (dateEl && !dateEl.value) dateEl.value = new Date().toISOString().slice(0,10);
+  renderGrowthLog();
+}
+var _growthPhoto = '';
+function setGrowthPhoto(input){
+  var file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  compressImageFile(file, function(dataUrl){
+    if (!dataUrl) return;
+    _growthPhoto = dataUrl;
+    var prev = document.getElementById('growth-photo-prev');
+    if (prev) prev.innerHTML = '<img src="'+dataUrl+'" style="height:64px;border-radius:8px;display:block;"><button type="button" onclick="clearGrowthPhoto()" style="margin-top:4px;border:none;background:none;color:#ef4444;cursor:pointer;font-size:12px;">Remove</button>';
+  });
+}
+function clearGrowthPhoto(){
+  _growthPhoto = '';
+  var prev = document.getElementById('growth-photo-prev');
+  if (prev) prev.innerHTML = '';
+}
+function fillGrowthTrees(){
+  var blockEl = document.getElementById('growth-block');
+  var sel = document.getElementById('growth-tree');
+  if (!blockEl || !sel) return;
+  var block = blockEl.value;
+  if (!block) { sel.innerHTML = '<option value="">Choose a block first</option>'; return; }
+  var keep = sel.value;
+  var trees = [];
+  try { trees = getTINData().filter(function(t){ return t.block === block; }); } catch(e) { trees = []; }
+  trees.sort(function(a,b){ return buildTIN(a).localeCompare(buildTIN(b)); });
+  sel.innerHTML = '<option value="">Tree · الشجرة</option>' + trees.map(function(t){
+    var meta = (typeof SPECIES_META !== 'undefined' && SPECIES_META[t.species]) || {label: t.species};
+    return '<option value="'+t.id+'">'+buildTIN(t)+' · '+meta.label+'</option>';
+  }).join('');
+  if (keep) sel.value = keep;
+}
+function saveGrowthLog(){
+  var sel = document.getElementById('growth-tree');
+  var treeId = parseInt(sel && sel.value, 10);
+  if (!treeId) { alert('Choose a block and a tree · اختر القطعة والشجرة'); return; }
+  var tree = getTINData().find(function(t){ return t.id === treeId; });
+  if (!tree) return;
+  var meta = (typeof SPECIES_META !== 'undefined' && SPECIES_META[tree.species]) || {label: tree.species, ar:''};
+  var date = (document.getElementById('growth-date') || {}).value || new Date().toISOString().slice(0,10);
+  var height = (document.getElementById('growth-height') || {}).value || '';
+  var trunk = (document.getElementById('growth-trunk') || {}).value || '';
+  var note = ((document.getElementById('growth-note') || {}).value || '').trim();
+  if (!height && !trunk && !_growthPhoto && !note) { alert('Add a size, a note, or a photo'); return; }
+  if (!D.growth) D.growth = [];
+  D.growth.push({
+    id: Date.now(),
+    treeId: tree.id,
+    tin: buildTIN(tree),
+    species: meta.label || tree.species,
+    speciesAr: meta.ar || '',
+    block: tree.block || '',
+    date: date,
+    season: getSeasonYear(date),
+    height: height ? parseFloat(height) : '',
+    trunk: trunk ? parseFloat(trunk) : '',
+    note: note,
+    photo: _growthPhoto || ''
+  });
+  try { save(); }
+  catch(e){ D.growth.pop(); alert('Could not save. The photo may be too large.'); return; }
+  clearGrowthPhoto();
+  var h = document.getElementById('growth-height'); if (h) h.value = '';
+  var t = document.getElementById('growth-trunk'); if (t) t.value = '';
+  var n = document.getElementById('growth-note'); if (n) n.value = '';
+  renderGrowthLog();
+}
+function deleteGrowthLog(id){
+  if (!confirm('Delete this growth record?')) return;
+  D.growth = (D.growth || []).filter(function(g){ return g.id !== id; });
+  save();
+  renderGrowthLog();
+}
+function viewGrowthPhoto(id){
+  var g = (D.growth || []).find(function(x){ return x.id === id; });
+  if (!g || !g.photo) return;
+  var old = document.getElementById('prune-photo-view');
+  if (old) old.remove();
+  var box = document.createElement('div');
+  box.id = 'prune-photo-view';
+  box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:10060;display:flex;align-items:center;justify-content:center;padding:20px;';
+  box.onclick = function(){ box.remove(); };
+  box.innerHTML = '<img src="'+g.photo+'" style="max-width:100%;max-height:86vh;border-radius:10px;">';
+  document.body.appendChild(box);
+}
+function renderGrowthLog(){
+  var el = document.getElementById('growth-log-list');
+  if (!el) return;
+  var rows = (D.growth || []).slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
+  if (!rows.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:13px;">No sample trees yet. Choose one tree in a block and save the first measure.</div>';
+    return;
+  }
+  var by = {};
+  rows.forEach(function(g){
+    var key = g.treeId || g.tin;
+    if (!by[key]) by[key] = [];
+    by[key].push(g);
+  });
+  var html = '';
+  Object.keys(by).forEach(function(key){
+    var list = by[key];
+    var head = list[list.length - 1];
+    html += '<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;">';
+    html += '<div style="font-weight:800;color:var(--green);">'+head.tin+' · '+head.species+(head.speciesAr?' · '+head.speciesAr:'')+'</div>';
+    html += '<div style="font-size:12px;color:var(--text3);margin-bottom:6px;">Block '+(head.block||'—')+'</div>';
+    var seasons = {};
+    list.forEach(function(g){
+      var sy = String(g.season || getSeasonYear(g.date) || '—');
+      if (!seasons[sy]) seasons[sy] = [];
+      seasons[sy].push(g);
+    });
+    Object.keys(seasons).sort(function(a,b){ return Number(a)-Number(b); }).forEach(function(sy){
+      html += '<div style="font-size:12px;font-weight:700;margin-top:6px;">Season '+sy+'</div>';
+      seasons[sy].forEach(function(g){
+        var bits = [g.date];
+        if (g.height !== '' && g.height != null) bits.push('height '+g.height+' cm');
+        if (g.trunk !== '' && g.trunk != null) bits.push('trunk '+g.trunk+' cm');
+        if (g.note) bits.push(g.note);
+        html += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;">';
+        if (g.photo) html += '<img src="'+g.photo+'" onclick="viewGrowthPhoto('+g.id+')" style="height:56px;border-radius:8px;cursor:pointer;">';
+        html += '<span style="font-size:13px;flex:1;">'+bits.join(' · ')+'</span>';
+        html += '<button type="button" onclick="deleteGrowthLog('+g.id+')" style="border:none;background:none;color:#ef4444;cursor:pointer;">×</button>';
+        html += '</div>';
+      });
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
 }
 
 // === EDIT TASK IN CALENDAR ===
